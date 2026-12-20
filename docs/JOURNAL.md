@@ -1921,4 +1921,4 @@ The measured volume after the deployment is added to the pull request.
 
 **Checks**: `terraform fmt`, `validate` and the CI plan. After the approved apply, I checked the health endpoints, page times, the web app's memory and restarts.
 
-**PR**: <https://github.com/hhhhhhhhhhhh4521515/iconbridge-platform/pull/107>
+**PR**: <https://github.com/hhhhhhhhhhhh4521515/iconbridge-platform/pull/123>
