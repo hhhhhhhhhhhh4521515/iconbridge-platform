@@ -113,12 +113,14 @@ resource "azurerm_container_app" "api" {
         failure_count_threshold = 3
       }
 
-      # Every 3 s, and 3 s to answer: the first check may open the first database connection.
+      # Every 10 s, and 3 s to answer: the first check may open the first database connection.
+      # Not more often: every check is work for a replica that should stay under the idle
+      # threshold of 0.01 vCPU, where vCPU costs 8 times less (ADR-029).
       readiness_probe {
         transport               = "HTTP"
         port                    = 4000
         path                    = "/health/ready"
-        interval_seconds        = 3
+        interval_seconds        = 10
         timeout                 = 3
         failure_count_threshold = 3
       }
@@ -224,11 +226,12 @@ resource "azurerm_container_app" "web" {
         failure_count_threshold = 3
       }
 
+      # Every 10 s, like the API (ADR-029).
       readiness_probe {
         transport               = "HTTP"
         port                    = 3000
         path                    = "/api/health/live"
-        interval_seconds        = 3
+        interval_seconds        = 10
         timeout                 = 3
         failure_count_threshold = 3
       }

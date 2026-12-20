@@ -32,3 +32,4 @@ Each record gives the context, the decision and its consequences. All are accept
 | [026](ADR-026-database-entra-authentication.md)        | The apps sign in to PostgreSQL with their managed identity               | Security       |
 | [027](ADR-027-partner-spaces.md)                       | Partner spaces: a private workspace per partner company                  | Product        |
 | [028](ADR-028-log-volume.md)                           | Less telemetry noise, so the Log Analytics cap is not reached            | Infrastructure |
+| [029](ADR-029-cost-cut-december-2026.md)               | A smaller web container and fewer readiness checks                       | Infrastructure |

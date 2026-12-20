@@ -155,12 +155,74 @@ Then either copy what was lost from the new server, or point the apps at it: upd
 
 ## Costs and the budget
 
-Both apps keep one warm replica, so the site never cold-starts ([ADR-022](adr/ADR-022-warm-replicas.md)). Expected cost: 30 to 37 USD a month, almost all Container Apps memory and idle vCPU; the budget `budget-iconbridge-prod-itn` (40 USD) emails the owner at 20, 32 and 40 USD.
+Both apps keep one warm replica, so the site never cold-starts ([ADR-022](adr/ADR-022-warm-replicas.md)). Since [ADR-029](adr/ADR-029-cost-cut-december-2026.md), the web app runs at 0.25 vCPU / 0.5 GiB and the API at 0.5 vCPU / 1 GiB.
+
+- **Expected cost:** about 30 USD a month, almost all Container Apps memory and vCPU. On the last days of a month, once the free grant is spent, that is about 1.45 USD a day.
+- **Budget:** `budget-iconbridge-prod-itn` (40 USD) emails the owner at 20, 32 and 40 USD.
+- **Cost per resource on 21 December 2026:** see ADR-029.
 
 - **See the bill**: portal → **Cost Management** → **Cost analysis**, scope `rg-iconbridge-prod`, group by **Meter**. "Idle Usage" should be most of the vCPU; much "Active Usage" means the replicas are busy (traffic, or something polling the site).
 - **Remaining credit**: portal → search **Education** → **Overview**. Credit divided by the month's cost is how long the site stays up: the spending limit stops every resource when the credit is spent.
 - **Back to scale to zero** (saves about 30 USD, brings back a 20–60 s wait for the first visitor): set `min_replicas = 0` in `api_size` and `web_size` (`infra/terraform/envs/prod/variables.tf`) through a pull request; `infra.yml` applies it after approval.
-- **Cheaper middle ground**: the API at `cpu = 0.25, memory = "0.5Gi"` (about 7.5 USD less), or `min_replicas = 1` for the web app only.
+- **Cheaper middle ground**: `min_replicas = 0` for the API only. This saves about 10 USD a month, and the first request after a quiet period waits 20–30 s for the API. The web pages render while the API wakes (ADR-017).
+  - The API cannot go down to 0.5 GiB: it uses 408 MB on average and 530 MB at most.
+
+## Upgrade to Pay-As-You-Go
+
+**When:** before the Azure for Students credit is spent, or before the 12 months of the offer end. Either one disables the subscription.
+
+**What happens if nothing is done:**
+
+- every resource stops, and the site and the API go offline;
+- the data stay for a grace period, but you cannot change anything until the subscription is upgraded or reactivated.
+
+Check the remaining credit and the end date in the portal: search **Education**, then **Overview**.
+
+### What the owner clicks (only the subscription owner can do this)
+
+1. Sign in to <https://portal.azure.com> with the account that owns the **Azure for Students** subscription.
+2. Search for **Subscriptions** and open **Azure for Students**. On **Overview**, choose **Upgrade** in the banner. The **Education** hub shows the same button.
+3. Add a payment method (credit or debit card), confirm the billing address, and accept the agreement. A small refundable hold may appear on the card.
+4. When the subscription shows the offer **Pay-As-You-Go**, check:
+   - **Cost Management**, then **Budgets**: `budget-iconbridge-prod-itn` is still there. Raise it with `budget_amount` in `infra/terraform/envs/prod/variables.tf` (pull request, approval) if the expected cost below is higher.
+   - **Cost Management**, then **Cost alerts**: the email address receives the budget alerts. Also add an **anomaly alert** on the subscription.
+   - Read what Microsoft says on the upgrade page about any **remaining credit** and the **12-month free services**. The rules have changed over time, so trust the page over this runbook.
+
+Nothing in Terraform or GitHub needs to change for the upgrade:
+
+- the subscription id, the resources and the GitHub identities stay the same;
+- the deployments keep working.
+
+### What changes
+
+- **No spending limit any more.** Azure bills the card every month for what is used beyond the free services. A mistake (a loop, a scale-out, a large log volume) costs money instead of stopping the site. That is why the budget and the alerts matter.
+- **The 12-month free services end.** Until then they cover:
+  - PostgreSQL B1ms (750 hours and 32 GB);
+  - one Standard container registry;
+  - 5 GB of blob storage.
+
+  Afterwards these are billed at list prices.
+
+- **The Container Apps monthly free grant stays.** It is part of the Container Apps price, not of the student offer.
+
+### Expected monthly cost
+
+Italy North list prices, December 2026:
+
+| Part                                                                                 | While the free services last |                            After them |
+| ------------------------------------------------------------------------------------ | ---------------------------: | ------------------------------------: |
+| Container Apps: API (0.5/1Gi) and web (0.25/0.5Gi), one warm replica each, tasks job |                     about 30 |                              about 30 |
+| PostgreSQL Flexible B1ms, 32 GB, 7-day backups                                       |                            0 | about 18 (14.5 compute + 3.7 storage) |
+| Container registry Standard                                                          |                            0 |                              about 20 |
+| Storage, Key Vault, email, two log alerts, Log Analytics under its free tier         |                      about 1 |                               about 2 |
+| **Total**                                                                            |                 **about 31** |                          **about 70** |
+
+After the free services, switch the registry to **Basic** (about 5 USD instead of 20; it has 10 GB, and 7.7 GB were used in December 2026). Set `sku = "Basic"` in the registry module with a pull request.
+
+- This saves about 15 USD, for a total of **about 55 USD a month**.
+- It removes no image, and the deployments keep working.
+
+**Cheaper while staying online:** with both apps at `min_replicas = 0` (ADR-013), Container Apps falls to a few USD a month. The first visitor after a quiet period then waits 20–60 s.
 
 ## Domain and email domain
 

@@ -1,6 +1,6 @@
 # ADR-022: One warm replica for the web app and the API
 
-Date: 2026-10-28. Status: accepted.
+Date: 2026-10-28. Status: accepted; the web app's size is amended by [ADR-029](ADR-029-cost-cut-december-2026.md).
 
 ## Context
 
