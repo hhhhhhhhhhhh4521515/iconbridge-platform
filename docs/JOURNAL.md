@@ -1932,3 +1932,44 @@ The measured volume after the deployment is added to the pull request.
 **Checks**: the Infrastructure workflow on this pull request (fmt, validate, tflint, checkov, plan). The apply of ADR-029 goes through the run that this merge starts.
 
 **PR**: <https://github.com/hhhhhhhhhhhh4521515/iconbridge-platform/pull/124>
+
+## 2026-12-21 - Dependencies: Dependabot updates, overrides and the security alerts
+
+**What**:
+
+- **The `minor-and-patch` group** (about 60 packages, within their ranges), Next.js 16.5.3 with `eslint-config-next`, vite 8.4.4 and `@vercel/nft` 1.11.23.
+- **New typescript-eslint rules:**
+  - zod's `message` parameter is deprecated in favour of `error` (27 refinements in `packages/shared` and `env.ts`);
+  - `no-unsafe-class-instance-assignment` is off. It only flagged NestJS option classes passed as object literals, test doubles and the Azure SDK stream.
+- **Overrides** (`pnpm-workspace.yaml`):
+  - `tar` 8.1.10, `unzipper` 0.12.5, `effect` 3.22.6, `css-what` 8.1.0 and `@opentelemetry/instrumentation-http` 0.222.0;
+  - `glob` and `minimatch` raised past their latest advisories.
+- **CodeQL fixes:**
+  - `plainText` decodes `&amp;` last and strips tags until none is left (new unit tests);
+  - linear anchors in `slugify`;
+  - full regular-expression escaping in an e2e;
+  - `env-init` without a check-then-read race.
+- **Images:** Node 22.24.0. Alpine 3.22 replaced `nodejs` 22.23 with 22.24.0, so `apk add "nodejs~22.23"` no longer resolved and the next image build would have failed.
+- **Dependabot:**
+  - ignores the majors that need their own migration: TypeScript 7, ESLint 10, `@types/node` > 22 (the images run Node 22) and `@tanstack/react-table` 9;
+  - the stale pull requests are closed.
+
+**Why**: the Dependabot pull requests for tar, unzipper, css-what, vite and the group kept failing:
+
+- tar was still vulnerable after its own update, so dependency review failed;
+- unzipper and css-what had no fixed version their parents accept;
+- the group failed lint on zod's deprecation.
+
+The security tab listed 3 critical and about 30 high alerts.
+
+**Checks**:
+
+- `pnpm lint`, `typecheck` and `test` passed (api 374, shared 258, web 94).
+- `test:e2e` passed (637).
+- `build` passed.
+- `pnpm audit`: 1 moderate, accepted in SECURITY.md (`glob` 7 inside exceljs > archiver; the fix is a different major).
+- `trivy fs`: 0 vulnerable packages. The only finding is AZU-0012 on the state storage account, accepted until private networking.
+- Browser tests (Chromium, Firefox, phone): 162 passed and 6 failed. The 6 are the same two tests in each project, and they need the seeded job `sample-welder-poland` to be open. In the local database its deadline (7 December) had passed, and the `close-jobs` task closed it. CI seeds a fresh database, where they pass.
+- Production images: built and scanned with `trivy image`. The browser suite then ran against `docker-compose.prod.yml`.
+
+**PR**: <https://github.com/hhhhhhhhhhhh4521515/iconbridge-platform/pull/125>

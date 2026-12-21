@@ -251,8 +251,8 @@ Run during the audit, and to run again before each release:
 
 | Tool                              | Scope                                  | Result                                                                                         |
 | --------------------------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `pnpm audit --prod`               | What ships to production               | No known vulnerability                                                                         |
-| `pnpm audit`                      | Everything, development tools included | 1 high: `braces` (see below)                                                                   |
+| `pnpm audit --prod`               | What ships to production               | 1 moderate: `glob` 7 inside exceljs (see below), no high or critical                           |
+| `pnpm audit`                      | Everything, development tools included | The same moderate only (21 December 2026)                                                      |
 | `trivy fs` (vuln, secret, config) | Lockfile and repository                | 0 high or critical                                                                             |
 | `gitleaks git`                    | The whole git history                  | No leak                                                                                        |
 | `gitleaks dir`                    | Working tree                           | 9 hits, all in git-ignored files (the local `.env`, the Next.js build output); none is tracked |
@@ -265,6 +265,28 @@ Run during the audit, and to run again before each release:
 Fixed during the audit: `uuid` (through exceljs), `mysql2` and `deepmerge-ts` were raised with `pnpm.overrides`; the `shadcn` package, which was only needed for one CSS file, was removed and the file vendored.
 
 Fixed on 7 November 2026: `glob` (GHSA-3g3m-2fjr-6pw4) and `minimatch` (GHSA-g3hv-75wg-m249), moderate, through mjml (js-beautify, mjml-cli) and archiver (readdir-glob), raised to the fixed majors with range overrides in `pnpm-workspace.yaml`; `pnpm audit --prod` finds nothing.
+
+21 December 2026: the open Dependabot alerts were cleared:
+
+- **Updates within their ranges:** about 60 packages, including Next.js 16.5.3 (11 moderate advisories ≤ 16.4.4), vite 8.4.4 (critical, < 8.3.7), cross-spawn 7.1.2 (critical and high), DOMPurify 3.5.1 (high), fast-xml-parser, qs, fast-uri and semver.
+- **New overrides in `pnpm-workspace.yaml`:**
+  - `tar` 8.1.10: 25 advisories on 7.x, high; through `@vercel/nft`, a build tool;
+  - `unzipper` 0.12.5: zip slip, high; through exceljs, whose reader is unused;
+  - `effect` 3.22.6: ReDoS, high; through Prisma's config;
+  - `css-what` 8.1.0: moderate; through cheerio and svgo;
+  - `@opentelemetry/instrumentation-http` 0.222.0: moderate; through `@azure/monitor-opentelemetry`;
+  - the `glob` and `minimatch` overrides were raised.
+- **CodeQL findings fixed:**
+  - `plainText` decodes `&amp;` last and removes tags until none is left;
+  - `slugify` uses linear anchors;
+  - the e2e escapes every regular-expression character;
+  - `env-init` reads without checking first and creates files exclusively.
+
+Trivy's AZU-0012 (the state storage account accepts every network) is accepted: the account has no keys (Entra ID only), and closing it to the internet needs the private networking that is planned (H1 part 2).
+
+**Accepted: `glob` 7.2.3** (GHSA-c6wh-w8c3-cv3g, moderate: an absolute `ignore` pattern is bypassed when the root path contains braces). It comes through `exceljs → archiver → archiver-utils`, which globs only when a directory is added to an archive, and our exports add buffers, never directories. The fix exists only in glob 14, whose API differs from the one archiver-utils calls.
+
+The `braces` advisory below no longer appears: the updated lint tools no longer install it.
 
 **Accepted: `braces` ≤ 3.0.3** (GHSA-vfj7-8cjw-p6xm, stack exhaustion with deeply nested brace patterns; no fixed version exists). It comes only through `eslint-config-next → fast-glob → micromatch`, a lint tool. It is not installed in production, and the only patterns it ever receives are the ones written in our own ESLint configuration. To revisit when `braces` or `@next/eslint-plugin-next` publishes a fix.
 
