@@ -8,6 +8,7 @@ import {
   partnerJobStatusSchema,
   partnerMemberKindSchema,
   partnerVisaStatusSchema,
+  partnerEnglishLevelSchema,
   partnerWorkPermitStatusSchema,
 } from './enums.js';
 import { partnerLocaleSchema } from './i18n.js';
@@ -301,6 +302,8 @@ const partnerApplicationFields = z.object({
     .regex(/^[A-Za-z0-9 -]+$/, 'Letters, digits, spaces and dashes only')
     .nullable(),
   documentsReceivedDate: calendarDate.nullable(),
+  /** Required for a new application; applications created before it have none (null). */
+  englishLevel: partnerEnglishLevelSchema,
 });
 
 /** The fields the rules between fields read; loose, so a stored row can be checked too. */
@@ -388,6 +391,7 @@ export const listPartnerApplicationsQuerySchema = z.object({
   jobId: z.uuid().optional(),
   visaStatus: partnerVisaStatusSchema.optional(),
   workPermitStatus: partnerWorkPermitStatusSchema.optional(),
+  englishLevel: partnerEnglishLevelSchema.optional(),
   /** Part of a first or last name. */
   q: z.string().trim().min(1).max(100).optional(),
 });
@@ -414,12 +418,29 @@ export const partnerFileUploadParamsSchema = z.object({
 });
 export const partnerFileParamsSchema = z.object({ spaceId: z.uuid(), fileId: z.uuid() });
 
+/**
+ * Scans of several pages (passport, work permit): up to this many PDF, JPG or PNG files in one
+ * upload, merged in the order sent into one PDF (ADR-027, amendment 4).
+ */
+export const PARTNER_MAX_PAGE_FILES = 10;
+/** The pages a merged scan may have in all (a whole passport, with room to spare). */
+export const PARTNER_MAX_PAGES = 200;
+/** The kinds that are scans and accept several pages. */
+export const PARTNER_SCAN_KINDS = ['PASSPORT', 'WORK_PERMIT'] as const;
+export const partnerPagesUploadParamsSchema = z.object({
+  spaceId: z.uuid(),
+  applicationId: z.uuid(),
+  kind: z.enum(PARTNER_SCAN_KINDS),
+});
+
 export const partnerFileSchema = z.object({
   id: z.uuid(),
   kind: partnerFileKindSchema,
   originalName: z.string(),
   mimeType: z.string(),
   sizeBytes: z.number().int(),
+  /** Pages of a PDF, 1 for an image, null for a DOCX or an older file. */
+  pageCount: z.number().int().nullable(),
   uploadedBy: z.string().nullable(),
   uploadedAt: z.iso.datetime(),
 });
@@ -431,6 +452,7 @@ export type PartnerFileLink = z.infer<typeof partnerFileLinkSchema>;
 
 export const partnerApplicationSchema = partnerApplicationFields.extend({
   nationality: z.string(),
+  englishLevel: partnerEnglishLevelSchema.nullable(),
   id: z.uuid(),
   jobId: z.uuid(),
   jobRole: z.string(),

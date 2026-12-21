@@ -17,7 +17,7 @@ import {
 } from './app.js';
 import { z } from 'zod';
 import { Prisma } from '../../src/generated/prisma/client.js';
-import { pdf } from './files.js';
+import { pdf, pdfPages } from './files.js';
 
 type Method = 'get' | 'post' | 'patch' | 'put' | 'delete';
 
@@ -49,9 +49,15 @@ interface Route {
   body?: (s: Space) => object;
   /** A multipart upload in the field `file` instead of a JSON body. */
   upload?: Buffer;
+  /** Several files in the fields `pages` (a scan of several pages) instead of `file`. */
+  pages?: Buffer[];
   /** Answer for a member of the space. */
   ok: number;
 }
+
+/** Real PDFs of 1 and 2 pages, made once for the whole matrix. */
+const PAGES_A = await pdfPages(1);
+const PAGES_B = await pdfPages(2);
 
 const ROUTES: Route[] = [
   { method: 'get', path: (s) => `/partner-spaces/${s.id}`, ok: 200 },
@@ -91,9 +97,26 @@ const ROUTES: Route[] = [
     ok: 200,
   },
   {
+    method: 'get',
+    path: (s) => `/partner-spaces/${s.id}/applications?jobId=${s.jobId}&englishLevel=B1`,
+    ok: 200,
+  },
+  {
+    method: 'patch',
+    path: (s) => `/partner-spaces/${s.id}/applications/${s.applicationId}`,
+    body: () => ({ englishLevel: 'C1' }),
+    ok: 200,
+  },
+  {
     method: 'post',
     path: (s) => `/partner-spaces/${s.id}/applications`,
-    body: (s) => ({ jobId: s.jobId, firstName: 'Amina', lastName: 'E2E', nationality: 'MA' }),
+    body: (s) => ({
+      jobId: s.jobId,
+      firstName: 'Amina',
+      lastName: 'E2E',
+      nationality: 'MA',
+      englishLevel: 'B1',
+    }),
     ok: 201,
   },
   {
@@ -134,6 +157,18 @@ const ROUTES: Route[] = [
     upload: pdf(),
     ok: 200,
   },
+  {
+    method: 'put',
+    path: (s) => `/partner-spaces/${s.id}/applications/${s.applicationId}/files/PASSPORT/pages`,
+    pages: [PAGES_A, PAGES_B],
+    ok: 200,
+  },
+  {
+    method: 'put',
+    path: (s) => `/partner-spaces/${s.id}/applications/${s.applicationId}/files/WORK_PERMIT/pages`,
+    pages: [PAGES_A],
+    ok: 200,
+  },
   { method: 'get', path: (s) => `/partner-spaces/${s.id}/files/${s.fileId}/link`, ok: 200 },
   {
     method: 'get',
@@ -163,6 +198,16 @@ describe('partner area: every route scoped to its space (IDOR e2e, ADR-027)', ()
 
   /** One route of the matrix, with its JSON body or its upload. */
   const callRoute = (user: TestUser | null, route: Route, space: Space) => {
+    if (route.pages) {
+      let call = test
+        .http()
+        [route.method](`${API}${route.path(space)}`)
+        .set('Cookie', user ? cookieHeader(user.cookies) : '');
+      for (const [index, page] of route.pages.entries()) {
+        call = call.attach('pages', page, `page-${String(index + 1)}.pdf`);
+      }
+      return call;
+    }
     if (!route.upload) {
       return as(user)(route.method, route.path(space), route.body?.(space) ?? {});
     }
@@ -318,6 +363,7 @@ describe('partner area: every route scoped to its space (IDOR e2e, ADR-027)', ()
           firstName: 'X',
           lastName: 'Y',
           nationality: 'MA',
+          englishLevel: 'A2',
         });
         if (created.status !== 404) {
           failures.push(
@@ -521,6 +567,7 @@ describe('partner area: every route scoped to its space (IDOR e2e, ADR-027)', ()
           firstName: 'Olena',
           lastName: 'E2E',
           nationality: 'UA',
+          englishLevel: 'NONE',
           workPermitStatus: 'APPROVED',
           workPermitDecisionDate: '2026-11-05',
         }).expect(201)
@@ -532,6 +579,7 @@ describe('partner area: every route scoped to its space (IDOR e2e, ADR-027)', ()
       firstName: 'Ivan',
       lastName: 'E2E',
       nationality: 'UA',
+      englishLevel: 'NONE',
       workPermitStatus: 'NOT_STARTED',
       workPermitDecisionDate: '2026-11-05',
     }).expect(400);
@@ -576,6 +624,70 @@ describe('partner area: every route scoped to its space (IDOR e2e, ADR-027)', ()
         ['workPermitDecisionDate', '2026-11-20', null, 'Partner Person'],
       ].sort(),
     );
+  });
+
+  it('asks the English level of a new application, filters on it and records its changes', async () => {
+    const w = await world();
+    const call = as(w.partnerA);
+    const base = { jobId: w.a.jobId, firstName: 'Lina', lastName: 'E2E', nationality: 'MA' };
+    const missing = await call('post', `/partner-spaces/${w.a.id}/applications`, base).expect(400);
+    expect(missing.body).toMatchObject({ code: 'VALIDATION_ERROR' });
+    await call('post', `/partner-spaces/${w.a.id}/applications`, {
+      ...base,
+      englishLevel: 'B3',
+    }).expect(400);
+    const created = partnerApplicationSchema.parse(
+      (
+        await call('post', `/partner-spaces/${w.a.id}/applications`, {
+          ...base,
+          englishLevel: 'NONE',
+        }).expect(201)
+      ).body,
+    );
+    expect(created.englishLevel).toBe('NONE');
+    // The application made before the level existed has none, and can be given one.
+    const older = partnerApplicationSchema.parse(
+      (await call('get', `/partner-spaces/${w.a.id}/applications/${w.a.applicationId}`).expect(200))
+        .body,
+    );
+    expect(older.englishLevel).toBeNull();
+    const path = `/partner-spaces/${w.a.id}/applications/${created.id}`;
+    await call('patch', path, { englishLevel: null }).expect(400);
+    await call('patch', path, { englishLevel: 'B2' }).expect(200);
+
+    const filtered = z
+      .array(partnerApplicationSchema)
+      .parse(
+        (await call('get', `/partner-spaces/${w.a.id}/applications?englishLevel=B2`).expect(200))
+          .body,
+      );
+    expect(filtered.map((item) => item.id)).toEqual([created.id]);
+    await call('get', `/partner-spaces/${w.a.id}/applications?englishLevel=fluent`).expect(400);
+    // Space B's members never see A's applications through the filter.
+    expect(
+      (
+        await as(w.partnerB)(
+          'get',
+          `/partner-spaces/${w.b.id}/applications?englishLevel=B2`,
+        ).expect(200)
+      ).body,
+    ).toEqual([]);
+
+    const history = partnerHistoryPageSchema.parse(
+      (
+        await call('get', `/partner-spaces/${w.a.id}/history?applicationId=${created.id}`).expect(
+          200,
+        )
+      ).body,
+    );
+    expect(
+      history.items
+        .filter((entry) => entry.field === 'englishLevel')
+        .map((entry) => [entry.action, entry.oldValue, entry.newValue]),
+    ).toEqual([
+      ['APPLICATION_UPDATED', 'NONE', 'B2'],
+      ['APPLICATION_CREATED', null, 'NONE'],
+    ]);
   });
 
   it('gives rows written without the work permit columns Not started, and the database checks the rule', async () => {

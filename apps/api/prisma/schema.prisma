@@ -58,6 +58,19 @@ enum PartnerVisaStatus {
   @@map("partner_visa_status")
 }
 
+/// English level of a partner's candidate, on the CEFR scale (ADR-027, amendment 4).
+enum PartnerEnglishLevel {
+  NONE
+  A1
+  A2
+  B1
+  B2
+  C1
+  C2
+
+  @@map("partner_english_level")
+}
+
 enum PartnerWorkPermitStatus {
   NOT_STARTED
   SUBMITTED
@@ -956,6 +969,8 @@ model PartnerApplication {
   /// Only with dhl_sent_date (CHECK constraint).
   dhlTrackingNumber       String?                 @map("dhl_tracking_number") @db.VarChar(40)
   documentsReceivedDate   DateTime?               @map("documents_received_date") @db.Date
+  /// Required by the API for new applications; null for the ones created before it existed.
+  englishLevel            PartnerEnglishLevel?    @map("english_level")
   createdById             String?                 @map("created_by_id") @db.Uuid
   updatedById             String?                 @map("updated_by_id") @db.Uuid
   createdAt               DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -973,6 +988,7 @@ model PartnerApplication {
   @@index([partnerSpaceId, partnerJobId])
   @@index([partnerSpaceId, visaStatus])
   @@index([partnerSpaceId, workPermitStatus])
+  @@index([partnerSpaceId, englishLevel])
   @@map("partner_applications")
 }
 
@@ -991,6 +1007,9 @@ model PartnerFile {
   /// spaces/<spaceId>/<random> in the private partner-files container.
   storagePath          String          @unique @map("storage_path")
   originalName         String          @map("original_name") @db.VarChar(255)
+  /// Pages of a PDF or 1 for an image; null for a DOCX or a file stored before it was counted.
+  /// Between 1 and 200 (CHECK constraint).
+  pageCount            Int?            @map("page_count")
   uploadedById         String?         @map("uploaded_by_id") @db.Uuid
   createdAt            DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt            DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)

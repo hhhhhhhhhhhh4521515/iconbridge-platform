@@ -93,6 +93,7 @@ const APPLICATION_SELECT = {
   dhlSentDate: true,
   dhlTrackingNumber: true,
   documentsReceivedDate: true,
+  englishLevel: true,
   createdAt: true,
   updatedAt: true,
   job: { select: { role: true } },
@@ -120,6 +121,7 @@ function applicationFields(row: ApplicationRow) {
     dhlSentDate: day(row.dhlSentDate),
     dhlTrackingNumber: row.dhlTrackingNumber,
     documentsReceivedDate: day(row.documentsReceivedDate),
+    englishLevel: row.englishLevel,
   };
 }
 
@@ -446,6 +448,7 @@ export class PartnerAreaService {
         ...(query.jobId ? { partnerJobId: query.jobId } : {}),
         ...(query.visaStatus ? { visaStatus: query.visaStatus } : {}),
         ...(query.workPermitStatus ? { workPermitStatus: query.workPermitStatus } : {}),
+        ...(query.englishLevel ? { englishLevel: query.englishLevel } : {}),
         ...(query.q
           ? {
               OR: [

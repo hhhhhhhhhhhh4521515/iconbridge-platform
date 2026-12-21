@@ -19,7 +19,8 @@ import {
   type TestApp,
   type TestUser,
 } from './app.js';
-import { docx, exe, gif, jpg, pdf, png, text } from './files.js';
+import { PDFDocument } from 'pdf-lib';
+import { docx, encryptedPdf, exe, gif, jpg, pdf, pdfPages, png, text } from './files.js';
 
 /** The files of partner spaces (ADR-027, sections 5 and 7): checks, links, history, deletion. */
 describe('partner spaces: files and logo (e2e, ADR-027)', () => {
@@ -186,6 +187,163 @@ describe('partner spaces: files and logo (e2e, ADR-027)', () => {
         ['FILE_REPLACED', 'originalName', 'cv-2025.pdf', 'cv-2026.docx'],
       ]);
       expect(history.every((entry) => entry.partnerApplicationId === applicationId)).toBe(true);
+    });
+  });
+
+  describe('scans of several pages (ADR-027, amendment 4)', () => {
+    const uploadPages = (user: TestUser, kind: string, pages: [Buffer, string][]) => {
+      let call = test
+        .http()
+        .put(`${API}/partner-spaces/${spaceId}/applications/${applicationId}/files/${kind}/pages`)
+        .set('Cookie', cookieHeader(user.cookies));
+      for (const [content, name] of pages) {
+        call = call.attach('pages', content, name);
+      }
+      return call;
+    };
+    const stored = async () => {
+      const [path] = blobs();
+      const content = test.privateFiles.get(path ?? '')?.content;
+      expect(content).toBeDefined();
+      return PDFDocument.load(content ?? Buffer.alloc(0));
+    };
+    const wide = () =>
+      sharp({ create: { width: 120, height: 60, channels: 3, background: '#468' } })
+        .jpeg()
+        .withExif({ IFD0: { Model: 'Secret Model' } })
+        .toBuffer();
+
+    it('merges PDFs and images, in the order sent, into one PDF with its page count', async () => {
+      const file = partnerFileSchema.parse(
+        (
+          await uploadPages(partner, 'PASSPORT', [
+            [await pdfPages(2), 'Ola passport 1-2.pdf'],
+            [await wide(), 'Ola page 3.jpg'],
+            [
+              await sharp({ create: { width: 60, height: 120, channels: 3, background: '#864' } })
+                .png()
+                .toBuffer(),
+              'Ola page 4.png',
+            ],
+          ]).expect(200)
+        ).body,
+      );
+      expect(file).toMatchObject({
+        kind: 'PASSPORT',
+        originalName: 'passport.pdf',
+        mimeType: 'application/pdf',
+        pageCount: 4,
+      });
+      expect(blobs()).toHaveLength(1);
+      expect(blobs()[0]).toMatch(/\.pdf$/);
+      const merged = await stored();
+      const sizes = merged.getPages().map((page) => {
+        const { width, height } = page.getSize();
+        return [Math.round(width), Math.round(height)];
+      });
+      // The two PDF pages as they were, the wide photo on a landscape A4, the tall PNG on a portrait A4.
+      expect(sizes).toEqual([
+        [300, 400],
+        [300, 400],
+        [842, 595],
+        [595, 842],
+      ]);
+      // Nothing personal in the metadata, and the photo lost its EXIF on the way.
+      expect(merged.getTitle()).toBeUndefined();
+      expect(merged.getAuthor()).toBeUndefined();
+      const bytes = test.privateFiles.get(blobs()[0] ?? '')?.content;
+      expect(bytes?.includes('Secret Model')).toBe(false);
+      expect(bytes?.includes('Ola')).toBe(false);
+      const row = await test.prisma.partnerFile.findUniqueOrThrow({ where: { id: file.id } });
+      expect(row).toMatchObject({ format: 'pdf', pageCount: 4, sizeBytes: bytes?.length });
+      expect(row.sha256).toBe(
+        createHash('sha256')
+          .update(bytes ?? '')
+          .digest('hex'),
+      );
+
+      const history = await test.prisma.partnerHistory.findMany({
+        where: { partnerSpaceId: spaceId, entityType: 'file' },
+        orderBy: { field: 'asc' },
+      });
+      expect(
+        history.map((entry) => [entry.action, entry.field, entry.oldValue, entry.newValue]),
+      ).toEqual([
+        ['FILE_UPLOADED', 'kind', null, 'PASSPORT'],
+        ['FILE_UPLOADED', 'originalName', null, 'passport.pdf'],
+        ['FILE_UPLOADED', 'pageCount', null, '4'],
+      ]);
+    });
+
+    it('replaces the current file, deletes its blob, and counts the pages of one file', async () => {
+      await upload(partner, 'PASSPORT', await pdfPages(3), 'passport.pdf').expect(200);
+      const [single] = blobs();
+      const counted = partnerApplicationSchema.parse(
+        (await get(partner, `/partner-spaces/${spaceId}/applications/${applicationId}`).expect(200))
+          .body,
+      );
+      expect(counted.files.PASSPORT?.pageCount).toBe(3);
+
+      const merged = partnerFileSchema.parse(
+        (
+          await uploadPages(partner, 'PASSPORT', [
+            [await jpg(), 'a.jpg'],
+            [await jpg(), 'b.jpg'],
+          ]).expect(200)
+        ).body,
+      );
+      expect(merged.pageCount).toBe(2);
+      expect(blobs()).toHaveLength(1);
+      expect(blobs()).not.toContain(single);
+
+      // One file through the pages route is stored as it is.
+      const one = partnerFileSchema.parse(
+        (await uploadPages(partner, 'WORK_PERMIT', [[await png(), 'permit.png']]).expect(200)).body,
+      );
+      expect(one).toMatchObject({
+        mimeType: 'image/png',
+        originalName: 'permit.png',
+        pageCount: 1,
+      });
+      const cv = partnerFileSchema.parse(
+        (await upload(partner, 'CV', docx(), 'cv.docx').expect(200)).body,
+      );
+      expect(cv.pageCount).toBeNull();
+    });
+
+    it('refuses too many files, a bad file among them, a protected PDF; stores nothing', async () => {
+      const many: [Buffer, string][] = await Promise.all(
+        Array.from(
+          { length: 11 },
+          async (_, index) => [await png(), `p${String(index)}.png`] as [Buffer, string],
+        ),
+      );
+      const tooMany = await uploadPages(partner, 'PASSPORT', many).expect(422);
+      expect(tooMany.body).toMatchObject({ code: 'TOO_MANY_PAGES', details: { maxFiles: 10 } });
+      await uploadPages(partner, 'PASSPORT', many.slice(0, 10)).expect(200);
+      await test.prisma.partnerFile.deleteMany();
+      test.privateFiles.clear();
+
+      const bad = await uploadPages(partner, 'PASSPORT', [
+        [await png(), 'p1.png'],
+        [exe(), 'p2.pdf'],
+      ]).expect(415);
+      expect(bad.body).toMatchObject({ code: 'UNSUPPORTED_FILE', details: { file: '2' } });
+      const locked = await uploadPages(partner, 'PASSPORT', [
+        [await png(), 'p1.png'],
+        [encryptedPdf(), 'p2.pdf'],
+      ]).expect(422);
+      expect(locked.body).toMatchObject({ code: 'UNREADABLE_FILE' });
+      const big = Buffer.concat([pdf(), Buffer.alloc(5 * 1024 * 1024)]);
+      await uploadPages(partner, 'PASSPORT', [
+        [await png(), 'p1.png'],
+        [big, 'p2.pdf'],
+      ]).expect(413);
+      // A CV is not a scan; no file at all is refused.
+      await uploadPages(partner, 'CV', [[pdf(), 'cv.pdf']]).expect(400);
+      await uploadPages(partner, 'PASSPORT', []).expect(400);
+      expect(await test.prisma.partnerFile.count()).toBe(0);
+      expect(blobs()).toEqual([]);
     });
   });
 

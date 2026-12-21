@@ -9,6 +9,7 @@ import {
   JOB_CLOSE_REASONS,
   JOB_STATUSES,
   LANGUAGE_LEVELS,
+  PARTNER_ENGLISH_LEVELS,
   PARTNER_FILE_KINDS,
   PARTNER_JOB_STATUSES,
   PARTNER_MEMBER_KINDS,
@@ -40,6 +41,7 @@ describe('Prisma enums match packages/shared', () => {
     ['PartnerVisaStatus', prismaEnums.PartnerVisaStatus, PARTNER_VISA_STATUSES],
     ['PartnerWorkPermitStatus', prismaEnums.PartnerWorkPermitStatus, PARTNER_WORK_PERMIT_STATUSES],
     ['PartnerFileKind', prismaEnums.PartnerFileKind, PARTNER_FILE_KINDS],
+    ['PartnerEnglishLevel', prismaEnums.PartnerEnglishLevel, PARTNER_ENGLISH_LEVELS],
   ] as const)('%s', (_name, prismaEnum, shared) => {
     expect(Object.values(prismaEnum)).toEqual([...shared]);
   });
