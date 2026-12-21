@@ -65,6 +65,8 @@ The partner area (`/partner-spaces/:spaceId/…`) is behind `PartnerSpaceGuard`.
 - images are re-encoded without their metadata, and the logo is re-encoded as WebP like a job cover;
 - the stored name is random, the shown name sanitised, and the SHA-256 recorded.
 
+A passport or work permit scan can be sent as several files (`PUT …/files/:kind/pages`, ADR-027 amendment 4): up to 10 files and 200 pages. Each file gets every check above, then the API merges them into one PDF with pdf-lib. Images are already re-encoded without metadata, and the merged PDF carries no title or author. A PDF that cannot be read (damaged, or protected by a password) is refused with 422 `UNREADABLE_FILE` and nothing is stored.
+
 A member gets a 5-minute read-only link (`inline` only for PDF and images), and each link is written to the space's history. Deleting an application or a space deletes the blobs first, then checks that none remains under the space's prefix. If the storage fails, the answer is 503 `STORAGE_UNAVAILABLE` and no row is deleted.
 
 Tests: `partner-spaces-idor.e2e-spec.ts`:
@@ -89,6 +91,7 @@ Tests: `partner-spaces-idor.e2e-spec.ts`:
 - link expiry and inline rules;
 - each link in the history;
 - the logo, re-encoded and linked for members only;
+- scans of several pages: merged in order with no metadata, and refused when there are too many files (422 `TOO_MANY_PAGES`), when a file is too large, in the wrong format or unreadable, or when nothing is sent;
 - deleting a space removes every blob first, and nothing while the storage fails.
 
 `coverage-gaps.e2e-spec.ts` checks the `partner-files` container on Azurite.

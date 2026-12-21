@@ -381,6 +381,36 @@ The separate partner sign-in endpoint with Turnstile (section 7, rule 3) is appr
 - **Screenshots:** `docs/screenshots/partner-area/` (English, desktop and phone), made by `e2e/partner-screenshots.spec.ts` with `PARTNER_SCREENSHOTS=<folder>` and invented data.
 - **Unchanged:** every rule, route guard and the IDOR suite. The only new route is the deletion, listed in `PARTNER_ROUTES` of `security.e2e-spec.ts`. The checks: axe on every screen, in dark mode and at 375 px, with no horizontal scroll.
 
+### 4. Documents in the new application form, and the English level (21 December 2026, owner's request)
+
+- **Passport of every page:** a passport or work permit scan can be several files (PDF, JPG or PNG), up to 10 files. Each one gets the usual checks (format from the content, `MAX_UPLOAD_SIZE_MB`, images re-encoded without metadata).
+- **Choice: merged into one PDF on upload.** We did not keep one file per page. The new route `PUT /partner-spaces/:spaceId/applications/:applicationId/files/:kind/pages` (field `pages`) merges the files in the order sent, with pdf-lib (loaded on first use, ADR-017):
+  - the pages of each PDF are copied;
+  - each image becomes an A4 page (landscape when wider than tall), fitted inside a 24 pt margin and never enlarged beyond 2 points per pixel;
+  - the merged PDF carries no title or author, and is stored as `passport.pdf` or `work-permit.pdf` with its `page_count`.
+- **Why the merge:**
+  - one passport stays one file, so the unique file per kind, the links, the history, the deletion of blobs and the IDOR suite keep working without change, and the migration stays additive;
+  - a recruiter or a consulate opens one document instead of ten;
+  - the order is decided where it is easy to see, in the form, before sending: pages are moved up or down and removed there, and the merged PDF is previewed in the browser's PDF viewer.
+  - **The cost:** fixing one page later means sending the pages again. The partner area lists the scan as "Passport (3 pages)".
+- **Limits and refusals:**
+  - 10 files and 200 pages (`page_count` CHECK between 1 and 200);
+  - 422 `TOO_MANY_PAGES` above them;
+  - 422 `UNREADABLE_FILE` for a PDF that is damaged or protected by a password;
+  - nothing is stored when any file is refused.
+  - One file still goes to the existing route; a single PDF gets its page count when pdf-lib can read it.
+- **CV and passport in the creation form:** the files are chosen in the form (button or drag-and-drop, the same checks made early in the browser) and upload right after the application is created, with progress.
+  - If an upload fails, the application stays and the form says which file failed and why, with "Try again" and "Open the application".
+  - Uploads use `XMLHttpRequest`, the only browser API with upload progress, and refresh the session once on 401 like every call.
+- **English level:** `partner_applications.english_level` uses the enum `partner_english_level`: `NONE`, `A1`–`C2` (CEFR).
+  - It is required when creating; it is nullable in the database so existing applications stay valid until someone chooses a level, and the edit form shows "Choose a level" for them.
+  - It appears as a badge in the job demand's list and filters it (`englishLevel`, indexed with the space).
+  - Its changes, and a scan's page count, are written to the history.
+- **Tests:**
+  - the IDOR suite covers the new route for both kinds and the level filter;
+  - `partner-spaces-files.e2e-spec.ts` covers the merge and every refusal;
+  - `e2e/partner-documents.spec.ts` covers the form in Chromium, Firefox and WebKit, on a desk and on a phone.
+
 ## Consequences
 
 - One more role, and the screens of the partner area to keep translated in three languages, Polish among them.

@@ -1988,3 +1988,28 @@ The security tab listed 3 critical and about 30 high alerts.
 - `pg_dump`, `curl` and `jq` run in the image.
 
 **PR**: <https://github.com/hhhhhhhhhhhh4521515/iconbridge-platform/pull/128>
+
+## 2026-12-21 - Partner applications: passport pages, CV in the form, English level
+
+**What**:
+
+- A passport or work permit scan can be several files (PDF, JPG, PNG; up to 10). The API checks each one and merges them into one PDF with pdf-lib. The partner area shows it as "Passport (3 pages)".
+- The passport pages and the CV are chosen in the "New application" form (button or drag-and-drop; pages moved up, down or removed) and upload right after the application is created, with progress. A failed upload names the file and the reason, and offers "Try again" and "Open the application".
+- New required field: English level (None, A1–C2). It shows as a badge in the job demand's list, filters it, and its changes are in the history.
+- Additive migration: the enum `partner_english_level`, `partner_applications.english_level` with its index, and `partner_files.page_count` with a CHECK between 1 and 200.
+- Texts in English, French and Polish.
+
+**Why**: the owner's request of 21 December (task 2). The choice of merging on upload, rather than keeping one file per page, is explained in ADR-027, amendment 4.
+
+**Checks**:
+
+- `pnpm lint`, `typecheck` and `test` passed (api 375, shared 261, web 98).
+- `test:e2e` passed (641). This includes the IDOR suite, extended to the new route and the filter, and the merge and refusal tests.
+- `build` passed.
+- Browser tests:
+  - Chromium and Firefox, desk and phone: 218 passed;
+  - WebKit (container), desk and phone: 78 passed.
+  - The new `partner-documents.spec.ts` runs in six projects.
+  - The axe check of the partner area covers the new form.
+- Production images: hadolint passed; `trivy image` found 0 high or critical; pdf-lib is in the API image. The partner specs passed against `docker-compose.prod.yml`.
+- Found on the way: zod 4 reports an empty choice as `invalid_value`. The partner forms now say "This field is required." for it, like the candidate forms.
