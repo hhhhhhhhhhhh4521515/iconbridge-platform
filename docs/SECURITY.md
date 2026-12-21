@@ -193,7 +193,9 @@ Behind the Azure ingress, `TRUST_PROXY_HOPS` must be set so the limit applies to
   - no real person's name or photo. Fixtures use invented surnames (Exempli, Testouri, …), and the sample success stories are abstract posters.
   - The runbook keeps no detail of when alerts would fail to arrive.
 
-  The git history was not rewritten (decision of 21 December 2026). Plans posted in issues hide the owner's address and the subscription id.
+  The git history was not rewritten (decision of 21 December 2026).
+
+- **Terraform output is public too:** the plan comment on pull requests and the logs of `infra.yml` go through `.github/scripts/redact.sh`, which replaces email addresses with `<email>` and Azure GUIDs (subscription, tenant, object and resource ids) with `<id>`. GitHub already masks the values of secrets in logs, but not an address that only appears inside a plan, such as the old value of a tag.
 
 - No secret is committed. `gitleaks` on the whole git history: no leak (three passwords of test fixtures are allow-listed by path in `.gitleaks.toml`). `.env` files are git-ignored.
 - Logs carry ids, never personal data. pino removes `password`, `token`, `passportNumber`, cookies and the authorization header wherever they appear (`logger.config.ts`); request bodies are not logged. After a full browser run (about 1 300 log lines) the API log contained no email address, no passport number, no password and no token.

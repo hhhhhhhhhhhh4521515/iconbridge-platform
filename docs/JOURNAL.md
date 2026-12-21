@@ -2029,6 +2029,8 @@ The security tab listed 3 critical and about 30 high alerts.
 - **The Container Apps environment's host name** in two web tests is replaced by an invented one.
 - **The 26 success-story posters** in `apps/web/public/brand` showed real candidates with their first names, and the public site served them under `/brand/`. They are replaced by three abstract posters (`story-sample-a…c`), used only by the development seed. Stories published from the back office are in blob storage and are not affected.
 - **Fixture surnames** that could belong to real people (Ben Salah, Trabelsi, Khelifi, Haddad, Mansour, Nowak and others) are replaced by invented ones, and the user-guide screenshots were made again with them.
+- **Terraform output in public places:** the plan of this PR would have shown the tag's old value (the owner's address) in its pull-request comment and job log, so I cancelled that run before the plan step. `infra.yml` now passes the plan comment, the plan and the apply through `.github/scripts/redact.sh`, which hides email addresses and Azure GUIDs.
+  - The 18 plan comments of earlier pull requests show the subscription id, and 15 of them the owner's address. They are outside git, and deleting them is the owner's decision (asked in #96).
 - **SECURITY.md and CLAUDE.md** record the rule.
 
 **Why**: the owner's request in #96.
@@ -2042,3 +2044,5 @@ The security tab listed 3 critical and about 30 high alerts.
 - gitleaks:
   - the git history: no leak (210 commits);
   - the working folder: findings only in git-ignored local files (`.env`, `.next`, the bootstrap state).
+
+**PR**: <https://github.com/hhhhhhhhhhhh4521515/iconbridge-platform/pull/130>

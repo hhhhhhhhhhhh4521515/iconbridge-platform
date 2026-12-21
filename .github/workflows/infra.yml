@@ -71,9 +71,12 @@ jobs:
       - id: plan
         run: |
           set +e
-          terraform plan -input=false -lock=false -no-color -detailed-exitcode -out=tfplan > plan.log 2>&1
+          terraform plan -input=false -lock=false -no-color -detailed-exitcode -out=tfplan > plan.raw 2>&1
           code=$?
           set -e
+          # The log and the comment are public: no address, no subscription or object id.
+          ../../../../.github/scripts/redact.sh < plan.raw > plan.log
+          rm -f plan.raw
           cat plan.log
           echo "exitcode=$code" >> "$GITHUB_OUTPUT"
           [ "$code" -ne 1 ]
@@ -142,7 +145,12 @@ jobs:
           TF_VARS: ${{ secrets.TF_VARS_PROD }}
         run: printf '%s\n' "$TF_VARS" > terraform.tfvars
       - run: terraform init -input=false
-      - run: terraform plan -input=false -no-color -out=tfplan
+      # The job log is public: both outputs go through the same redaction as the plan comment.
+      - run: |
+          set -o pipefail
+          terraform plan -input=false -no-color -out=tfplan 2>&1 | ../../../../.github/scripts/redact.sh
       # The identity cannot assign roles: a plan that adds role assignments stops here and
       # is applied by the owner (make tf-apply), see docs/CICD.md.
-      - run: terraform apply -input=false -no-color tfplan
+      - run: |
+          set -o pipefail
+          terraform apply -input=false -no-color tfplan 2>&1 | ../../../../.github/scripts/redact.sh
