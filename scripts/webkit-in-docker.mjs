@@ -191,6 +191,7 @@ try {
       'test',
       '--project=webkit',
       '--project=webkit-admin',
+      '--project=webkit-admin-phone',
       ...process.argv.slice(2),
     ],
     {

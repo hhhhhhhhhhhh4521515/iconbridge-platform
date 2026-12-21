@@ -119,9 +119,9 @@ jobs:
         run: pnpm --filter @iconbridge/web exec playwright install --with-deps ${{ matrix.engine }}
       # Playwright starts the built API (without rate limits) and the web app itself.
       - if: steps.run.outputs.go == 'true' && matrix.engine == 'chromium'
-        run: pnpm --filter @iconbridge/web exec playwright test --project=desktop --project=phone --project=admin
+        run: pnpm --filter @iconbridge/web exec playwright test --project=desktop --project=phone --project=admin --project=admin-phone
       - if: steps.run.outputs.go == 'true' && matrix.engine == 'firefox'
-        run: pnpm --filter @iconbridge/web exec playwright test --project=firefox --project=firefox-admin
+        run: pnpm --filter @iconbridge/web exec playwright test --project=firefox --project=firefox-admin --project=firefox-admin-phone
       # WebKit in the Playwright container, over HTTPS (Secure cookies), as on a workstation.
       - if: steps.run.outputs.go == 'true' && matrix.engine == 'webkit'
         run: pnpm test:browser:webkit

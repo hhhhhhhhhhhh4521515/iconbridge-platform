@@ -98,6 +98,8 @@ test.describe('partner area', () => {
       await form.getByLabel('Imię', { exact: true }).fill('Amira');
       await form.getByLabel('Nazwisko', { exact: true }).fill('E2E Testowa');
       await pickCountry(page, /Obywatelstwo/, 'Tun', 'Tunezja');
+      // The rules between fields are checked once every field is valid: the level first.
+      await form.getByLabel('Poziom angielskiego').selectOption('B1');
       await form.getByLabel('Numer przesyłki').fill('JD0146000062');
       await form.getByRole('button', { name: 'Utwórz kandydaturę' }).click();
       await expect(form.getByText('Numer przesyłki wymaga daty wysyłki.')).toBeVisible();
