@@ -14,7 +14,9 @@ LABEL org.opencontainers.image.title="iconbridge-backup" \
       org.opencontainers.image.created="${BUILD_DATE}"
 # pg_dump of the server's major version (16); curl and jq for the token and the upload;
 # ca-certificates for TLS to PostgreSQL and Azure.
-RUN apk add --no-cache "postgresql16-client~16" "curl~8" "jq~1" "ca-certificates>=20260909" \
+# `apk upgrade` first: the Alpine tag is rebuilt less often than its packages are patched.
+RUN apk upgrade --no-cache \
+    && apk add --no-cache "postgresql16-client~16" "curl~8" "jq~1" "ca-certificates>=20260909" \
     && addgroup -g 1000 backup \
     && adduser -u 1000 -G backup -s /sbin/nologin -D backup
 COPY --chmod=0755 backup.sh /usr/local/bin/backup.sh

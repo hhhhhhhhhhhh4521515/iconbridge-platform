@@ -1973,3 +1973,18 @@ The security tab listed 3 critical and about 30 high alerts.
 - Production images: built and scanned with `trivy image`. The browser suite then ran against `docker-compose.prod.yml`.
 
 **PR**: <https://github.com/hhhhhhhhhhhh4521515/iconbridge-platform/pull/125>
+
+## 2026-12-21 - Patched Alpine packages in the backup image
+
+**What**: `apk upgrade` before `apk add` in `infra/backup/Dockerfile`, as #125 did for the API and web images.
+
+**Why**: the deploy run after #125 stopped at the image scan of `iconbridge-backup`. The `alpine:3.22` tag (3.22.8) still ships busybox 1.37.0-r20 and OpenSSL 3.5.9-r0, which have 13 high CVEs, and the fixes are only in the repository. The scan failure cancelled the other builds, so nothing was deployed.
+
+**Checks**:
+
+- hadolint passes;
+- `docker build` succeeds;
+- `trivy image --severity HIGH,CRITICAL --ignore-unfixed` finds 0;
+- `pg_dump`, `curl` and `jq` run in the image.
+
+**PR**: <https://github.com/hhhhhhhhhhhh4521515/iconbridge-platform/pull/126>
