@@ -1987,4 +1987,4 @@ The security tab listed 3 critical and about 30 high alerts.
 - `trivy image --severity HIGH,CRITICAL --ignore-unfixed` finds 0;
 - `pg_dump`, `curl` and `jq` run in the image.
 
-**PR**: <https://github.com/hhhhhhhhhhhh4521515/iconbridge-platform/pull/126>
+**PR**: <https://github.com/hhhhhhhhhhhh4521515/iconbridge-platform/pull/128>
