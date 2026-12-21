@@ -54,9 +54,9 @@ describe('nationality filter (e2e)', () => {
     tunisian = await createReadyCandidate(test);
     algerian = await createReadyCandidate(test);
     unknown = await createReadyCandidate(test);
-    await profile(moroccan, 'MA', 'Alaoui', 'MA');
-    await profile(tunisian, 'TN', 'Trabelsi');
-    await profile(algerian, 'DZ', 'Benali', 'TN');
+    await profile(moroccan, 'MA', 'Testaoui', 'MA');
+    await profile(tunisian, 'TN', 'Testouri');
+    await profile(algerian, 'DZ', 'Testali', 'TN');
     app.maMalta = await applyTo(test, moroccan, malta);
     app.maPoland = await applyTo(test, moroccan, poland);
     app.tnMalta = await applyTo(test, tunisian, malta);
@@ -102,10 +102,10 @@ describe('nationality filter (e2e)', () => {
     });
 
     it('combines with the search', async () => {
-      expect((await list(recruiter, '/admin/candidates?nationality=OTHER&q=Benali')).ids).toEqual([
+      expect((await list(recruiter, '/admin/candidates?nationality=OTHER&q=Testali')).ids).toEqual([
         algerian.profileId,
       ]);
-      expect((await list(recruiter, '/admin/candidates?nationality=MA&q=Benali')).ids).toEqual([]);
+      expect((await list(recruiter, '/admin/candidates?nationality=MA&q=Testali')).ids).toEqual([]);
     });
 
     it('refuses an unknown code', async () => {
@@ -121,7 +121,7 @@ describe('nationality filter (e2e)', () => {
       ['nationality=MA&destination=POLAND', () => [app.maPoland]],
       ['nationality=OTHER&destination=POLAND&status=UNDER_REVIEW', () => [app.dzPoland]],
       ['nationality=TN&destination=POLAND', () => []],
-      ['nationality=MA&q=Alaoui&destination=MALTA', () => [app.maMalta]],
+      ['nationality=MA&q=Testaoui&destination=MALTA', () => [app.maMalta]],
       ['nationality=OTHER&q=Nomad', () => [app.unknownMalta]],
     ])('%s', async (query, expected) => {
       const { ids, total } = await list(recruiter, `/admin/applications?${query}`);
@@ -149,14 +149,14 @@ describe('nationality filter (e2e)', () => {
 
     it('follows the nationality filter with the others', async () => {
       const tn = ((await exportCsv({ nationality: 'TN' }).expect(200)).body as Buffer).toString();
-      expect(tn).toContain('Trabelsi');
-      expect(tn).not.toMatch(/Alaoui|Benali|Nomad/);
+      expect(tn).toContain('Testouri');
+      expect(tn).not.toMatch(/Testaoui|Testali|Nomad/);
       const other = (
         (await exportCsv({ nationality: 'OTHER', status: 'UNDER_REVIEW' }).expect(200))
           .body as Buffer
       ).toString();
-      expect(other).toContain('Benali');
-      expect(other).not.toMatch(/Alaoui|Trabelsi|Nomad/);
+      expect(other).toContain('Testali');
+      expect(other).not.toMatch(/Testaoui|Testouri|Nomad/);
     });
   });
 

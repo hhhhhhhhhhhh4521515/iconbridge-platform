@@ -31,14 +31,14 @@ describe('toCsv', () => {
     const csv = toCsv(
       ['Name', 'Note'],
       [
-        ['Ben Salah, Amira', 'said "hello"'],
+        ['Ben Exemple, Amira', 'said "hello"'],
         ['line\nbreak', null],
         ['عمر', 3],
       ],
     );
     expect(csv.charCodeAt(0)).toBe(0xfeff);
     expect(csv.slice(1)).toBe(
-      'Name,Note\r\n"Ben Salah, Amira","said ""hello"""\r\n"line\nbreak",\r\nعمر,3\r\n',
+      'Name,Note\r\n"Ben Exemple, Amira","said ""hello"""\r\n"line\nbreak",\r\nعمر,3\r\n',
     );
   });
 

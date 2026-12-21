@@ -474,7 +474,7 @@ test.describe('back office: the other screens', () => {
       await recruiter
         .getByRole('row')
         .filter({ hasText: candidate.email })
-        .getByRole('button', { name: `${candidate.firstName} Khelifi`, exact: true })
+        .getByRole('button', { name: `${candidate.firstName} Exempli`, exact: true })
         .click();
       await expect(recruiter.getByTestId('application-detail')).toBeVisible();
     };
@@ -503,7 +503,7 @@ test.describe('back office: the other screens', () => {
       // The recruiter may delete the candidate too, from the candidate page.
       await recruiter.goto('/en/admin/candidates');
       await recruiter.getByRole('searchbox').fill(candidate.email);
-      await recruiter.getByRole('link', { name: `${candidate.firstName} Khelifi` }).click();
+      await recruiter.getByRole('link', { name: `${candidate.firstName} Exempli` }).click();
       await recruiter.getByRole('button', { name: 'Delete the candidate' }).click();
       await confirmDeletion(recruiter, 'Delete the candidate');
       await expect(toast(recruiter, 'The candidate is deleted.')).toBeVisible();
@@ -545,7 +545,7 @@ test.describe('back office: the other screens', () => {
         await expect(page.getByTestId('total')).toHaveText('3 results');
         for (const candidate of candidates) {
           await page
-            .getByRole('checkbox', { name: `Select ${candidate.firstName} Khelifi` })
+            .getByRole('checkbox', { name: `Select ${candidate.firstName} Exempli` })
             .check();
         }
       };
@@ -637,7 +637,7 @@ test.describe('back office: the other screens', () => {
     try {
       const contact = await visitor.newPage();
       await contact.goto('/en/contact');
-      await contact.getByLabel('Full name').fill('Hedi Trabelsi');
+      await contact.getByLabel('Full name').fill('Hedi Testouri');
       await contact.getByLabel('Email address').fill(sender);
       await contact.getByLabel(/^Subject/).fill(subject);
       await contact.getByLabel('Your message').fill('Do you have jobs for electricians in Malta?');

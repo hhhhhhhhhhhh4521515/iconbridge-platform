@@ -66,7 +66,7 @@ describe('partner applications: the work permit', () => {
   const base = {
     jobId: '00000000-0000-4000-8000-000000000001',
     firstName: 'Anna',
-    lastName: 'Nowak',
+    lastName: 'Przyklad',
     nationality: 'PL',
     englishLevel: 'B1',
   };
@@ -214,7 +214,7 @@ describe('partner applications: the English level', () => {
   const base = {
     jobId: '00000000-0000-4000-8000-000000000001',
     firstName: 'Anna',
-    lastName: 'Nowak',
+    lastName: 'Przyklad',
     nationality: 'PL',
   };
 

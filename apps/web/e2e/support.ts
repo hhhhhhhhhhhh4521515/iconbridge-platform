@@ -128,7 +128,7 @@ export async function readyCandidate(
       email,
       password: PASSWORD,
       firstName,
-      lastName: 'Khelifi',
+      lastName: 'Exempli',
       phone: '+21620123456',
       country: 'TN',
       gdprConsent: true,
@@ -143,7 +143,7 @@ export async function readyCandidate(
   const profile = await request.put('/api/v1/me/profile', {
     data: {
       firstName,
-      lastName: 'Khelifi',
+      lastName: 'Exempli',
       gender: 'FEMALE',
       dateOfBirth: '1995-04-12',
       nationality,
@@ -215,7 +215,7 @@ export async function verifiedCandidate(
       email,
       password: PASSWORD,
       firstName: 'Leila',
-      lastName: 'Mansour',
+      lastName: 'Demour',
       phone: '+21620123456',
       country: 'TN',
       gdprConsent: true,

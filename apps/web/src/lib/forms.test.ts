@@ -18,7 +18,7 @@ describe('zodResolver', () => {
     email: ' Amira@Example.test ',
     password: 'a-long-enough-password',
     firstName: 'Amira',
-    lastName: 'Ben Salah',
+    lastName: 'Ben Exemple',
     phone: '+21620123456',
     country: 'TN',
     gdprConsent: true,
@@ -48,7 +48,7 @@ describe('zodResolver', () => {
 
   const profile = {
     firstName: 'Amira',
-    lastName: 'Ben Salah',
+    lastName: 'Ben Exemple',
     gender: null,
     dateOfBirth: null,
     nationality: null,

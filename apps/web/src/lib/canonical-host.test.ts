@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { canonicalRedirectUrl } from './canonical-host';
 
 const SITE = 'https://iconbridgerecruitment.com';
-const AZURE = 'ca-iconbridge-web-prod-itn.ambitioushill-65b541eb.italynorth.azurecontainerapps.io';
+const AZURE = 'ca-iconbridge-web-prod-itn.example-1a2b3c4d.italynorth.azurecontainerapps.io';
 
 describe('canonical address of the site', () => {
   it('leaves the main address alone', () => {
@@ -20,7 +20,7 @@ describe('canonical address of the site', () => {
     expect(
       canonicalRedirectUrl(
         SITE,
-        'ca-iconbridge-web-prod-itn--0000016.ambitioushill-65b541eb.italynorth.azurecontainerapps.io',
+        'ca-iconbridge-web-prod-itn--0000016.example-1a2b3c4d.italynorth.azurecontainerapps.io',
         '/',
       ),
     ).toBe('https://iconbridgerecruitment.com/');

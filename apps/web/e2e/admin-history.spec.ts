@@ -221,7 +221,7 @@ test.describe('back office: history and deletions', () => {
 
       await page.goto('/en/admin/applications');
       await page.getByRole('searchbox').fill(candidate.email);
-      await page.getByRole('button', { name: `${firstName} Khelifi`, exact: true }).click();
+      await page.getByRole('button', { name: `${firstName} Exempli`, exact: true }).click();
       const detail = page.getByTestId('application-detail');
       await detail.getByRole('button', { name: 'Lift the waiting period' }).click();
       const dialog = page.getByTestId('waive-cooldown-dialog');
@@ -268,7 +268,7 @@ test.describe('back office: history and deletions', () => {
 
       await page.goto('/en/admin/candidates');
       await page.getByRole('searchbox').fill(candidate.email);
-      await page.getByRole('link', { name: `${firstName} Khelifi` }).click();
+      await page.getByRole('link', { name: `${firstName} Exempli` }).click();
       await page.getByRole('button', { name: 'Delete the candidate' }).click();
       const removed = page.getByTestId('delete-removed');
       await expect(removed).toContainText('The profile and the account');

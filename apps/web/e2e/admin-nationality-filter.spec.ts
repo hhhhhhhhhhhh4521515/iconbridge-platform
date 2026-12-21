@@ -48,7 +48,7 @@ async function applicant(
   });
   expect(applied.status(), `application of ${candidate.email}`).toBe(201);
   await rememberApplications(candidate.context.request);
-  return { ...candidate, name: `${unique} Khelifi` };
+  return { ...candidate, name: `${unique} Exempli` };
 }
 
 test.describe('back office: nationality filter', () => {

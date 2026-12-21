@@ -21,7 +21,7 @@ const registration = {
   email: 'Amira@Example.test',
   password: PASSWORD,
   firstName: 'Amira',
-  lastName: 'Ben Salah',
+  lastName: 'Ben Exemple',
   phone: '+21612345678',
   country: 'TN',
   gdprConsent: true,
@@ -87,7 +87,7 @@ describe('authentication (e2e)', () => {
     expect(await verifyPassword(stored.passwordHash ?? '', PASSWORD)).toBe(true);
     expect(stored.candidateProfile).toMatchObject({
       firstName: 'Amira',
-      lastName: 'Ben Salah',
+      lastName: 'Ben Exemple',
       phone: '+21612345678',
       countryOfResidence: 'TN',
     });

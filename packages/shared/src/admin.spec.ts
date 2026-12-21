@@ -122,7 +122,7 @@ describe('exportApplicationsSchema', () => {
 describe('publicStoryName', () => {
   it('shows the first name and the initial of the last name by default', () => {
     expect(
-      publicStoryName({ firstName: 'Amira', lastName: 'Ben Salah', showFullName: false }),
+      publicStoryName({ firstName: 'Amira', lastName: 'Ben Exemple', showFullName: false }),
     ).toBe('Amira B.');
     expect(publicStoryName({ firstName: 'Youssef', lastName: 'élu', showFullName: false })).toBe(
       'Youssef É.',
@@ -130,9 +130,9 @@ describe('publicStoryName', () => {
   });
 
   it('shows the full name only with consent', () => {
-    expect(publicStoryName({ firstName: 'Amira', lastName: 'Ben Salah', showFullName: true })).toBe(
-      'Amira Ben Salah',
-    );
+    expect(
+      publicStoryName({ firstName: 'Amira', lastName: 'Ben Exemple', showFullName: true }),
+    ).toBe('Amira Ben Exemple');
   });
 
   it('shows the first name alone when there is no last name', () => {

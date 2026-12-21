@@ -16,7 +16,7 @@ describe('the clean-up of the browser tests', () => {
 
   it('refuses the production site and anything else', () => {
     for (const url of [
-      'https://ca-iconbridge-web-prod-itn.ambitioushill-65b541eb.italynorth.azurecontainerapps.io',
+      'https://ca-iconbridge-web-prod-itn.example-1a2b3c4d.italynorth.azurecontainerapps.io',
       'https://iconbridgerecruitment.com',
       'https://www.iconbridgerecruitment.com',
       'https://jobs.example.com',

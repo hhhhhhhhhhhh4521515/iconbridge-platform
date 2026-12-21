@@ -67,7 +67,7 @@ async function applicant(
   });
   expect(applied.status(), `application of ${candidate.email}`).toBe(201);
   await rememberApplications(candidate.context.request);
-  return { ...candidate, name: `${unique} Khelifi` };
+  return { ...candidate, name: `${unique} Exempli` };
 }
 
 /** Every candidate the agent's session can list has one of these nationalities. */

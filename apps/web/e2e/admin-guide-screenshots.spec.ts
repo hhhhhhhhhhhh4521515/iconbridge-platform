@@ -127,12 +127,12 @@ test.describe('user guide screenshots', () => {
     await shot(page, 'admin-04-applications-board');
     await page.getByRole('button', { name: 'Table' }).click();
     await page.getByRole('searchbox').fill(candidate.email);
-    await page.getByRole('button', { name: 'Amira Khelifi', exact: true }).click();
+    await page.getByRole('button', { name: 'Amira Exempli', exact: true }).click();
     await expect(page.getByTestId('application-detail')).toBeVisible();
     await shot(page, 'admin-05-application');
     await page.goto('/en/admin/candidates');
     await page.getByRole('searchbox').fill(candidate.email);
-    await page.getByRole('link', { name: 'Amira Khelifi' }).click();
+    await page.getByRole('link', { name: 'Amira Exempli' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await shot(page, 'admin-06-candidate');
     // Not the success stories or the slides: their photos in the development data are not
