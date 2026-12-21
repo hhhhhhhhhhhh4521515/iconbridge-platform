@@ -10,12 +10,13 @@ variable "location" {
 }
 
 variable "owner" {
-  description = "Value of the `owner` tag: who answers for these resources."
+  description = "Value of the `owner` tag: the team that answers for these resources, never a person's address (the repository is public)."
   type        = string
+  default     = "iconbridge-it"
 
   validation {
-    condition     = can(regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", var.owner))
-    error_message = "owner must be an email address."
+    condition     = can(regex("^[a-z0-9][a-z0-9-]{1,62}$", var.owner))
+    error_message = "owner must be a lower-case name (letters, digits, hyphens), not an email address."
   }
 }
 
