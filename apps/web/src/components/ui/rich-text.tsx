@@ -8,15 +8,20 @@ export function plainText(text: string): string {
   if (!isRichText(text)) {
     return text;
   }
-  return text
-    .replace(/<\/(p|li|h3|h4|blockquote)>|<br\s*\/?>/gi, '\n')
-    .replace(/<[^>]+>/g, '')
+  let words = text.replace(/<\/(p|li|h3|h4|blockquote)>|<br\s*\/?>/gi, '\n');
+  // Until nothing is left: removing one tag must not join the halves of another.
+  for (let previous = ''; previous !== words;) {
+    previous = words;
+    words = words.replace(/<[^>]*>/g, '');
+  }
+  // `&amp;` last, so "&amp;lt;" becomes the text "&lt;" and is not decoded twice.
+  return words
     .replace(/&nbsp;/g, ' ')
-    .replace(/&amp;/g, '&')
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, '&')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 }

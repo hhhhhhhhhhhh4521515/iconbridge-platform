@@ -77,14 +77,17 @@ export const SLUG_MAX_LENGTH = 80;
 
 /** Lower-case ASCII words joined by hyphens; accents removed; "" when nothing usable is left. */
 export function slugify(text: string): string {
-  return text
-    .normalize('NFKD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, SLUG_MAX_LENGTH)
-    .replace(/-+$/, '');
+  return (
+    text
+      .normalize('NFKD')
+      .replace(/[̀-ͯ]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      // The line above leaves single hyphens only, so one at each end is enough (and linear).
+      .replace(/^-|-$/g, '')
+      .slice(0, SLUG_MAX_LENGTH)
+      .replace(/-$/, '')
+  );
 }
 
 /** "Hotel Receptionist" in "Malta" gives "hotel-receptionist-malta". */
@@ -148,11 +151,11 @@ export const jobListQuerySchema = paginationQuerySchema
       query.salaryMin === undefined ||
       query.salaryMax === undefined ||
       query.salaryMin <= query.salaryMax,
-    { path: ['salaryMax'], message: 'salaryMax must not be below salaryMin' },
+    { path: ['salaryMax'], error: 'salaryMax must not be below salaryMin' },
   )
   .refine((query) => query.sort !== 'relevance' || query.q !== undefined, {
     path: ['sort'],
-    message: 'Sorting by relevance needs a search text (q)',
+    error: 'Sorting by relevance needs a search text (q)',
   });
 export type JobListQuery = z.infer<typeof jobListQuerySchema>;
 
@@ -260,7 +263,7 @@ export const updateJobSchema = z
     },
   )
   .refine((body) => Object.keys(body).length > 0, {
-    message: 'Send at least one field',
+    error: 'Send at least one field',
   });
 export type UpdateJobInput = z.infer<typeof updateJobSchema>;
 
@@ -297,7 +300,7 @@ export const updateDestinationSchema = z
     sortOrder: z.number().int().min(0).max(10_000).optional(),
   })
   .refine((body) => Object.keys(body).length > 0, {
-    message: 'Send at least one field',
+    error: 'Send at least one field',
   });
 export type UpdateDestinationInput = z.infer<typeof updateDestinationSchema>;
 
@@ -316,7 +319,7 @@ export const updateCategorySchema = z
     isActive: z.boolean().optional(),
   })
   .refine((body) => Object.keys(body).length > 0, {
-    message: 'Send at least one field',
+    error: 'Send at least one field',
   });
 export type UpdateCategoryInput = z.infer<typeof updateCategorySchema>;
 

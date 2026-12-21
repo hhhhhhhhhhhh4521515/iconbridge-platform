@@ -13,6 +13,22 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+    # Majors that cannot land yet; each needs its own migration (see pnpm-workspace.yaml):
+    # - typescript 7 and eslint 10: typescript-eslint, the Nest CLI and eslint-config-next's
+    #   plugins do not support them yet;
+    # - @types/node follows the Node major of the images (22);
+    # - @tanstack/react-table 9: a new API for every table of the back office.
+    ignore:
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
+      - dependency-name: eslint
+        update-types: [version-update:semver-major]
+      - dependency-name: '@eslint/js'
+        update-types: [version-update:semver-major]
+      - dependency-name: '@types/node'
+        update-types: [version-update:semver-major]
+      - dependency-name: '@tanstack/react-table'
+        update-types: [version-update:semver-major]
 
   - package-ecosystem: docker
     directories: [/apps/api, /apps/web]

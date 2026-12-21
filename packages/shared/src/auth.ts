@@ -107,7 +107,7 @@ export const assignedCountriesSchema = z
   .array(countryCodeSchema)
   .max(50)
   .refine((codes) => new Set(codes).size === codes.length, {
-    message: 'Each country may appear once',
+    error: 'Each country may appear once',
   });
 
 /** A country agent needs at least one country; the other roles take none. */

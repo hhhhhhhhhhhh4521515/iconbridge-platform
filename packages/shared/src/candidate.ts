@@ -105,7 +105,7 @@ const profileFields = z.object({
     .array(candidateLanguageSchema)
     .max(15)
     .refine((languages) => new Set(languages.map((l) => l.language)).size === languages.length, {
-      message: 'Each language may appear once',
+      error: 'Each language may appear once',
     }),
   /** Licence categories such as B, C, CE. */
   drivingLicenceCategories: z
@@ -406,13 +406,13 @@ export const applySchema = z.object({
     .min(1)
     .max(10)
     .refine((ids) => new Set(ids).size === ids.length, {
-      message: 'Each document may appear once',
+      error: 'Each document may appear once',
     }),
   coverLetter: z.string().trim().min(1).max(5000).nullable().optional(),
   /** Answers to job-specific questions, keyed by question. */
   answers: z
     .record(z.string().min(1).max(100), z.string().max(2000))
-    .refine((answers) => Object.keys(answers).length <= 20, { message: 'At most 20 answers' })
+    .refine((answers) => Object.keys(answers).length <= 20, { error: 'At most 20 answers' })
     .optional(),
   /** Cloudflare Turnstile response token. */
   turnstileToken: z.string().min(1).max(2048),

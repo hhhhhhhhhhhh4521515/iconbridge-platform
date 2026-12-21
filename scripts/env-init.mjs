@@ -4,7 +4,7 @@
 // - local secrets left empty are generated (never committed: .env files are git-ignored).
 // Existing values are never changed.
 import { randomBytes } from 'node:crypto';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -24,8 +24,17 @@ for (const dir of ['.', 'apps/api', 'apps/web']) {
   const label = join(dir, '.env');
   const example = readFileSync(examplePath, 'utf8');
 
-  const created = !existsSync(targetPath);
-  let lines = (created ? example : readFileSync(targetPath, 'utf8')).split('\n');
+  // Read once, without checking first: a check followed by a read can race with another process.
+  let current = null;
+  try {
+    current = readFileSync(targetPath, 'utf8');
+  } catch (error) {
+    if (error.code !== 'ENOENT') {
+      throw error;
+    }
+  }
+  const created = current === null;
+  let lines = (current ?? example).split('\n');
   const changes = [];
 
   const present = new Set(lines.map((line) => assignment.exec(line)?.[1]).filter(Boolean));
@@ -47,7 +56,10 @@ for (const dir of ['.', 'apps/api', 'apps/web']) {
   });
 
   if (created || changes.length > 0) {
-    writeFileSync(targetPath, lines.join('\n').replace(/\n*$/, '\n'));
+    // A new file is created exclusively ('wx'): one that appeared meanwhile is never overwritten.
+    writeFileSync(targetPath, lines.join('\n').replace(/\n*$/, '\n'), {
+      flag: created ? 'wx' : 'w',
+    });
   }
   const status = created ? 'created' : changes.length > 0 ? 'updated' : 'kept   ';
   console.log(`${status} ${label}${changes.length > 0 ? ` (${changes.join(', ')})` : ''}`);

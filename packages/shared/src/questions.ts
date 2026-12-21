@@ -67,7 +67,7 @@ export const jobQuestionsSchema = z
   .array(jobQuestionSchema)
   .max(MAX_JOB_QUESTIONS)
   .refine((questions) => new Set(questions.map((q) => q.id)).size === questions.length, {
-    message: 'Each question needs its own id',
+    error: 'Each question needs its own id',
   });
 
 /** Reads the JSON column of a job or of an application; anything malformed counts as "no question". */
