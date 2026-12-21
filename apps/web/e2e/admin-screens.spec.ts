@@ -664,7 +664,7 @@ test.describe('back office: the other screens', () => {
       await expect(detail).toContainText('Do you have jobs for electricians in Malta?');
       await expect(detail.getByRole('link', { name: 'Reply by email' })).toHaveAttribute(
         'href',
-        new RegExp(`^mailto:${sender.replace(/[.+]/g, '\\$&')}`),
+        new RegExp(`^mailto:${sender.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')}`),
       );
       await detail.getByRole('button', { name: 'Mark as handled' }).click();
       await expect(toast(page, 'Marked as handled.')).toBeVisible();
