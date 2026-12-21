@@ -1893,3 +1893,32 @@ The measured volume after the deployment is added to the pull request.
 - Screenshots of every screen in English, desktop and phone: `docs/screenshots/partner-area/`.
 
 **PR**: <https://github.com/hhhhhhhhhhhh4521515/iconbridge-platform/pull/106>
+
+## 2026-12-21 - Azure cost: a smaller web container and fewer readiness checks
+
+**What** ([ADR-029](adr/ADR-029-cost-cut-december-2026.md)):
+
+- **Measured the cost per resource** (Cost Management, 21 November to 20 December): 40.22 USD.
+  - web app: 20.05;
+  - API: 17.90;
+  - tasks job: 1.27;
+  - two log alerts: 0.74;
+  - email: 0.18;
+  - Key Vault: 0.08.
+
+  PostgreSQL, the registry, storage and Log Analytics cost nothing (12-month free services and free tiers).
+
+- **December runs at about 1.80 USD a day.** The free grant was spent mid-month.
+- **The web app goes to 0.25 vCPU / 0.5 GiB.** It used 301 MB at most in 30 days. One warm replica stays.
+- **Readiness probes run every 10 s instead of 3 s,** for both apps.
+- **Estimated saving:** 40.2 to about 30.2 USD per 30 days. The 20 USD left last about 14 days instead of 11, until about 5 to 8 January with the grant that resets on 1 January.
+- **New RUNBOOK section "Upgrade to Pay-As-You-Go":**
+  - what the owner clicks;
+  - what changes;
+  - about 31 USD a month while the free services last, about 70 after them, or 55 with a Basic registry.
+
+**Why**: the credit was almost spent, and the subscription stops when it runs out. Nothing that holds data changes: the database, storage, Key Vault and backups stay as they are.
+
+**Checks**: `terraform fmt`, `validate` and the CI plan. After the approved apply, I checked the health endpoints, page times, the web app's memory and restarts.
+
+**PR**: <https://github.com/hhhhhhhhhhhh4521515/iconbridge-platform/pull/123>
