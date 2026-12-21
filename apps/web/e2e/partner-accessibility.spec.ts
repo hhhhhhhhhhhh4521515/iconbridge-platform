@@ -45,7 +45,13 @@ test.describe('accessibility of the partner area', () => {
       ).json()) as { id: string };
       const application = (await (
         await admin.request.post(`/api/v1/partner-spaces/${spaceId}/applications`, {
-          data: { jobId: job.id, firstName: 'Axe', lastName: 'E2E', nationality: 'MA' },
+          data: {
+            jobId: job.id,
+            firstName: 'Axe',
+            lastName: 'E2E',
+            nationality: 'MA',
+            englishLevel: 'C1',
+          },
         })
       ).json()) as { id: string };
       const upload = await admin.request.put(
@@ -60,6 +66,7 @@ test.describe('accessibility of the partner area', () => {
           firstName: 'Tone',
           lastName: 'E2E',
           nationality: 'TN',
+          englishLevel: 'A1',
           workPermitStatus: 'APPROVED',
           workPermitDecisionDate: '2026-10-01',
           visaStatus: 'REFUSED',

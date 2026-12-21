@@ -216,7 +216,14 @@ test.describe('partner area', () => {
         ['Omar', 'SUBMITTED'],
       ] as const) {
         const created = await page.request.post(`/api/v1/partner-spaces/${spaceId}/applications`, {
-          data: { jobId, firstName, lastName: 'E2E', nationality: 'MA', workPermitStatus },
+          data: {
+            jobId,
+            firstName,
+            lastName: 'E2E',
+            nationality: 'MA',
+            englishLevel: 'B1',
+            workPermitStatus,
+          },
         });
         expect(created.status()).toBe(201);
       }
@@ -346,6 +353,7 @@ test.describe('partner area', () => {
             firstName,
             lastName: 'E2E',
             nationality: 'MA',
+            englishLevel: 'B2',
             visaStatus,
             ...(visaStatus === 'APPROVED' ? { visaDecisionDate: '2026-11-02' } : {}),
           },

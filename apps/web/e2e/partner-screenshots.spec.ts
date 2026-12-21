@@ -65,6 +65,7 @@ test.describe('screenshots of the partner area', () => {
           firstName,
           lastName: 'E2E',
           nationality: firstName === 'Leila' ? 'TN' : 'MA',
+          englishLevel: firstName === 'Karim' ? 'NONE' : 'B1',
           workPermitStatus,
           workPermitSubmittedDate: '2026-09-15',
           ...(workPermitStatus === 'SUBMITTED' ? {} : { workPermitDecisionDate: '2026-10-10' }),
