@@ -334,6 +334,12 @@ describe('partner spaces: files and logo (e2e, ADR-027)', () => {
         [encryptedPdf(), 'p2.pdf'],
       ]).expect(422);
       expect(locked.body).toMatchObject({ code: 'UNREADABLE_FILE' });
+      // A PDF without pages (damaged) is refused the same way, never a server error.
+      const broken = await uploadPages(partner, 'PASSPORT', [
+        [pdf(), 'p1.pdf'],
+        [await png(), 'p2.png'],
+      ]).expect(422);
+      expect(broken.body).toMatchObject({ code: 'UNREADABLE_FILE' });
       const big = Buffer.concat([pdf(), Buffer.alloc(5 * 1024 * 1024)]);
       await uploadPages(partner, 'PASSPORT', [
         [await png(), 'p1.png'],

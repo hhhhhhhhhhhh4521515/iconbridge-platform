@@ -51,19 +51,27 @@ export async function mergeScan(
   const merged = await PDFDocument.create({ updateMetadata: false });
   for (const part of parts) {
     if (part.format === 'pdf') {
+      // A damaged PDF can fail while loading, counting or copying: each is "cannot be read".
       let source;
+      let count;
       try {
         source = await PDFDocument.load(part.content, { updateMetadata: false });
+        count = source.getPageCount();
       } catch {
         throw unreadablePdf();
       }
-      if (source.getPageCount() === 0) {
+      if (count === 0) {
         throw unreadablePdf();
       }
-      if (merged.getPageCount() + source.getPageCount() > PARTNER_MAX_PAGES) {
+      if (merged.getPageCount() + count > PARTNER_MAX_PAGES) {
         throw tooManyPages({ maxPages: PARTNER_MAX_PAGES });
       }
-      const pages = await merged.copyPages(source, source.getPageIndices());
+      let pages;
+      try {
+        pages = await merged.copyPages(source, source.getPageIndices());
+      } catch {
+        throw unreadablePdf();
+      }
       for (const page of pages) {
         merged.addPage(page);
       }
