@@ -2013,3 +2013,5 @@ The security tab listed 3 critical and about 30 high alerts.
   - The axe check of the partner area covers the new form.
 - Production images: hadolint passed; `trivy image` found 0 high or critical; pdf-lib is in the API image. The partner specs passed against `docker-compose.prod.yml`.
 - Found on the way: zod 4 reports an empty choice as `invalid_value`. The partner forms now say "This field is required." for it, like the candidate forms.
+
+**PR**: <https://github.com/hhhhhhhhhhhh4521515/iconbridge-platform/pull/129>
