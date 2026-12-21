@@ -8,7 +8,7 @@
 # offline install) -> build -> migrate (the job that runs before each deployment) ->
 # runtime (the API; the last stage, so the default target). See docs/DEPLOYMENT.md.
 
-ARG NODE_IMAGE=node:22.23.3-alpine3.24
+ARG NODE_IMAGE=node:22.24.0-alpine3.24
 # Runtime: Alpine with its own Node 22 package (security fixes through apk). The official
 # node image weighs 170 MB, mostly a Node binary and npm/yarn that a lower layer cannot
 # drop; this base is 106 MB with the full ICU data, which French and Arabic dates need.
@@ -87,7 +87,10 @@ LABEL org.opencontainers.image.title="iconbridge-migrate" \
       org.opencontainers.image.source="${SOURCE_URL}" \
       org.opencontainers.image.revision="${VCS_REF}" \
       org.opencontainers.image.created="${BUILD_DATE}"
-RUN apk add --no-cache "nodejs~22.23" "icu-data-full~76.1" \
+# `apk upgrade` first: the Alpine tag is rebuilt less often than its packages are patched
+# (busybox and OpenSSL fixes in December 2026 were only in the repository).
+RUN apk upgrade --no-cache \
+    && apk add --no-cache "nodejs~22.24" "icu-data-full~76.1" \
     && addgroup -g 1000 node \
     && adduser -u 1000 -G node -s /sbin/nologin -D -H node
 ENV NODE_ENV=production
@@ -109,7 +112,10 @@ LABEL org.opencontainers.image.title="iconbridge-api" \
       org.opencontainers.image.created="${BUILD_DATE}"
 # Node 22 and the full ICU data only: no package manager in the image. The user `node`
 # (uid 1000) runs the API.
-RUN apk add --no-cache "nodejs~22.23" "icu-data-full~76.1" \
+# `apk upgrade` first: the Alpine tag is rebuilt less often than its packages are patched
+# (busybox and OpenSSL fixes in December 2026 were only in the repository).
+RUN apk upgrade --no-cache \
+    && apk add --no-cache "nodejs~22.24" "icu-data-full~76.1" \
     && addgroup -g 1000 node \
     && adduser -u 1000 -G node -s /sbin/nologin -D -H node
 ENV NODE_ENV=production \
