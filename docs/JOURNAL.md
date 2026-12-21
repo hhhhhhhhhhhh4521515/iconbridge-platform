@@ -2003,7 +2003,7 @@ The security tab listed 3 critical and about 30 high alerts.
 
 **Checks**:
 
-- `pnpm lint`, `typecheck` and `test` passed (api 375, shared 261, web 98).
+- `pnpm lint`, `typecheck` and `test` passed (api 375, shared 261, web 103). The web library coverage is 85 %; the upload with progress is tested with a stand-in for `XMLHttpRequest`.
 - `test:e2e` passed (641). This includes the IDOR suite, extended to the new route and the filter, and the merge and refusal tests.
 - `build` passed.
 - Browser tests:
@@ -2013,5 +2013,8 @@ The security tab listed 3 critical and about 30 high alerts.
   - The axe check of the partner area covers the new form.
 - Production images: hadolint passed; `trivy image` found 0 high or critical; pdf-lib is in the API image. The partner specs passed against `docker-compose.prod.yml`.
 - Found on the way: zod 4 reports an empty choice as `invalid_value`. The partner forms now say "This field is required." for it, like the candidate forms.
+- CI also found the following, fixed in this PR:
+  - the web coverage was under its threshold until the upload tests were added;
+  - CodeQL warned that the request's files might not be a list, so the service now refuses anything else with 400.
 
 **PR**: <https://github.com/hhhhhhhhhhhh4521515/iconbridge-platform/pull/129>
