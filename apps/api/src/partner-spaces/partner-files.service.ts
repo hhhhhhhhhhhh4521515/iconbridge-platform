@@ -139,6 +139,10 @@ export class PartnerFilesService {
     files: Upload[],
     user: AuthUser,
   ): Promise<PartnerFile> {
+    // Multer gives an array; anything else (a tampered request) is refused as "no file".
+    if (!Array.isArray(files)) {
+      throw new AppException('VALIDATION_ERROR', HttpStatus.BAD_REQUEST, 'Send at least one file');
+    }
     const [first] = files;
     if (!first) {
       throw new AppException('VALIDATION_ERROR', HttpStatus.BAD_REQUEST, 'Send at least one file');
