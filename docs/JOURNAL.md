@@ -1922,3 +1922,13 @@ The measured volume after the deployment is added to the pull request.
 **Checks**: `terraform fmt`, `validate` and the CI plan. After the approved apply, I checked the health endpoints, page times, the web app's memory and restarts.
 
 **PR**: <https://github.com/hhhhhhhhhhhh4521515/iconbridge-platform/pull/123>
+
+## 2026-12-21 - tflint downloads its ruleset with the workflow's token
+
+**What**: the `make tf-check` step of `infra.yml` passes `GITHUB_TOKEN` to tflint.
+
+**Why**: the infrastructure run after #123 failed before the plan. `tflint --init` fetched the azurerm ruleset from the GitHub API without a token and got "403 API rate limit exceeded". Anonymous calls share a limit per runner address.
+
+**Checks**: the Infrastructure workflow on this pull request (fmt, validate, tflint, checkov, plan). The apply of ADR-029 goes through the run that this merge starts.
+
+**PR**: <https://github.com/hhhhhhhhhhhh4521515/iconbridge-platform/pull/124>
