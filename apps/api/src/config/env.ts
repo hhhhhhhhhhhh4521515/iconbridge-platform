@@ -113,39 +113,39 @@ export const envSchema = baseEnvSchema
       (env.AZURE_STORAGE_CONNECTION_STRING === '') !== (env.AZURE_STORAGE_ACCOUNT_URL === ''),
     {
       path: ['AZURE_STORAGE_CONNECTION_STRING'],
-      message: 'Set exactly one of AZURE_STORAGE_CONNECTION_STRING and AZURE_STORAGE_ACCOUNT_URL',
+      error: 'Set exactly one of AZURE_STORAGE_CONNECTION_STRING and AZURE_STORAGE_ACCOUNT_URL',
     },
   )
   .refine((env) => env.DATABASE_AUTH !== 'entra' || new URL(env.DATABASE_URL).password === '', {
     path: ['DATABASE_URL'],
-    message: 'No password in it with DATABASE_AUTH=entra',
+    error: 'No password in it with DATABASE_AUTH=entra',
   })
   .refine((env) => env.EMAIL_TRANSPORT !== 'smtp' || env.SMTP_HOST !== '', {
     path: ['SMTP_HOST'],
-    message: 'Required with EMAIL_TRANSPORT=smtp',
+    error: 'Required with EMAIL_TRANSPORT=smtp',
   })
   .refine((env) => env.EMAIL_TRANSPORT !== 'azure' || env.AZURE_COMMUNICATION_ENDPOINT !== '', {
     path: ['AZURE_COMMUNICATION_ENDPOINT'],
-    message: 'Required with EMAIL_TRANSPORT=azure',
+    error: 'Required with EMAIL_TRANSPORT=azure',
   })
   .refine((env) => env.EMAIL_TRANSPORT !== 'azure' || z.email().safeParse(env.MAIL_FROM).success, {
     path: ['MAIL_FROM'],
-    message: 'With EMAIL_TRANSPORT=azure, an address of the linked domain without a name',
+    error: 'With EMAIL_TRANSPORT=azure, an address of the linked domain without a name',
   })
   .refine(
     (env) => env.NODE_ENV !== 'production' || !TURNSTILE_TEST_SECRET.test(env.TURNSTILE_SECRET_KEY),
     {
       path: ['TURNSTILE_SECRET_KEY'],
-      message: 'A Turnstile test secret cannot be used in production',
+      error: 'A Turnstile test secret cannot be used in production',
     },
   )
   .refine((env) => env.NODE_ENV !== 'production' || env.RATE_LIMITS_ENABLED, {
     path: ['RATE_LIMITS_ENABLED'],
-    message: 'The rate limits cannot be switched off in production',
+    error: 'The rate limits cannot be switched off in production',
   })
   .refine((env) => env.NODE_ENV !== 'production' || env.ACCESS_TOKEN_TTL_SECONDS >= 300, {
     path: ['ACCESS_TOKEN_TTL_SECONDS'],
-    message: 'In production an access token lives at least 5 minutes',
+    error: 'In production an access token lives at least 5 minutes',
   });
 
 export type Env = z.infer<typeof envSchema>;

@@ -8,9 +8,9 @@ packages:
 catalog:
   typescript: ~6.0.3
   zod: ^4.6.7
-  vitest: ^5.0.5
+  vitest: ^5.1.2
   eslint: ^9.39.5
-  '@types/node': ^22.20.5
+  '@types/node': ^22.20.8
 
 # Dependencies allowed to run install scripts (pnpm blocks them by default).
 allowBuilds:
@@ -45,8 +45,23 @@ overrides:
   # GHSA-3g3m-2fjr-6pw4 (glob) and GHSA-g3hv-75wg-m249 (minimatch), moderate: through mjml
   # (js-beautify, mjml-cli) and archiver (readdir-glob), none of which globs user input. Every
   # vulnerable copy is raised to the fixed major, which keeps the same API.
-  'glob@>=9.0.0 <14.0.2': ^14.0.4
-  'minimatch@>=7.0.0 <11.0.1': ^11.0.5
+  # Raised on 21 December 2026 past GHSA advisories of glob <= 14.0.5 and minimatch <= 11.0.9.
+  'glob@>=9.0.0 <14.0.6': ^14.0.9
+  'minimatch@>=7.0.0 <11.0.10': ^11.0.19
 
-minimumReleaseAgeExclude:
-  - glob@14.0.4
+  # 21 December 2026 advisories, high or critical, until the parents depend on fixed versions:
+  # - tar < 8 (path escapes and denial of service when extracting): only through
+  #   @vercel/nft > @mapbox/node-pre-gyp, a build tool that never extracts an archive here.
+  # - unzipper <= 0.12.4 (zip slip): through exceljs, whose reader is not used (exports only).
+  # - effect <= 3.22.0 (ReDoS in Schema.TemplateLiteral): through @prisma/config.
+  # - css-what < 8.1 (stack overflow and CSS injection in selectors): through cheerio (mjml,
+  #   juice) and svgo. Our selectors are fixed; no user input reaches them.
+  # - @opentelemetry/instrumentation-http < 0.222 (sensitive data in spans): through
+  #   @azure/monitor-opentelemetry 1.21, which still asks for ^0.221.
+  # tar 8 and css-what 8 are ESM only; their CommonJS parents load them with require(esm),
+  # supported without a flag since Node 22.12.
+  'tar@<8.0.2': ^8.1.10
+  'exceljs>unzipper': ^0.12.5
+  'effect@3': ^3.22.6
+  'css-what@<8.1.0': ^8.1.0
+  '@opentelemetry/instrumentation-http@<0.222.0': ^0.222.0

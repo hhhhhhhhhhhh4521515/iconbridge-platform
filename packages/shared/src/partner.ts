@@ -38,7 +38,7 @@ export const updatePartnerSpaceSchema = z
     isActive: z.boolean(),
   })
   .partial()
-  .refine((body) => Object.keys(body).length > 0, { message: 'Nothing to change' });
+  .refine((body) => Object.keys(body).length > 0, { error: 'Nothing to change' });
 export type UpdatePartnerSpaceInput = z.infer<typeof updatePartnerSpaceSchema>;
 
 /** Deleting a space (its files, rows and partner logins): the super admin types its name. */
@@ -107,7 +107,7 @@ export const updatePartnerLoginSchema = z
     isActive: z.boolean(),
   })
   .partial()
-  .refine((body) => Object.keys(body).length > 0, { message: 'Nothing to change' });
+  .refine((body) => Object.keys(body).length > 0, { error: 'Nothing to change' });
 export type UpdatePartnerLoginInput = z.infer<typeof updatePartnerLoginSchema>;
 
 export const partnerLoginSchema = z.object({
@@ -204,7 +204,7 @@ const partnerJobFields = z.object({
     .min(1)
     .max(10)
     .refine((items) => new Set(items.map((item) => item.toLowerCase())).size === items.length, {
-      message: 'Each place may appear once',
+      error: 'Each place may appear once',
     }),
   /** The salary, a whole amount (e.g. 4500 PLN a MONTH); all three or none. */
   salaryAmount: z.number().int().min(1).max(10_000_000).nullable(),
@@ -229,7 +229,7 @@ export type CreatePartnerJobInput = z.infer<typeof createPartnerJobSchema>;
 
 export const updatePartnerJobSchema = partnerJobFields
   .partial()
-  .refine((body) => Object.keys(body).length > 0, { message: 'Nothing to change' });
+  .refine((body) => Object.keys(body).length > 0, { error: 'Nothing to change' });
 export type UpdatePartnerJobInput = z.infer<typeof updatePartnerJobSchema>;
 
 export const listPartnerJobsQuerySchema = z.object({
@@ -381,7 +381,7 @@ export type CreatePartnerApplicationInput = z.infer<typeof createPartnerApplicat
 
 export const updatePartnerApplicationSchema = partnerApplicationFields
   .partial()
-  .refine((body) => Object.keys(body).length > 0, { message: 'Nothing to change' });
+  .refine((body) => Object.keys(body).length > 0, { error: 'Nothing to change' });
 export type UpdatePartnerApplicationInput = z.infer<typeof updatePartnerApplicationSchema>;
 
 export const listPartnerApplicationsQuerySchema = z.object({

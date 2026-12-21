@@ -136,7 +136,7 @@ export const bulkApplicationStatusSchema = changeApplicationStatusSchema.extend(
     .array(z.uuid())
     .min(1)
     .max(BULK_MAX_APPLICATIONS)
-    .refine((ids) => new Set(ids).size === ids.length, { message: 'Each id may appear once' }),
+    .refine((ids) => new Set(ids).size === ids.length, { error: 'Each id may appear once' }),
 });
 export type BulkApplicationStatusInput = z.infer<typeof bulkApplicationStatusSchema>;
 
@@ -274,7 +274,7 @@ export const exportApplicationsSchema = z
       .array(z.enum(EXPORT_COLUMNS))
       .min(1)
       .refine((columns) => new Set(columns).size === columns.length, {
-        message: 'Each column may appear once',
+        error: 'Each column may appear once',
       })
       .default(DEFAULT_EXPORT_COLUMNS),
     /** Export exactly these applications (a selection)... */
@@ -291,7 +291,7 @@ export const exportApplicationsSchema = z
     (body) => body.columns.includes(RESTRICTED_EXPORT_COLUMN) === body.includeFullPassportNumber,
     {
       path: ['includeFullPassportNumber'],
-      message: 'Select the passportNumber column and set includeFullPassportNumber together',
+      error: 'Select the passportNumber column and set includeFullPassportNumber together',
     },
   );
 export type ExportApplicationsInput = z.infer<typeof exportApplicationsSchema>;
@@ -393,7 +393,7 @@ export const updateSuccessStorySchema = z
     visaApprovedAt: calendarDate.nullable().optional(),
     quote: optionalLocalizedTextSchema.optional(),
   })
-  .refine((body) => Object.keys(body).length > 0, { message: 'Send at least one field' });
+  .refine((body) => Object.keys(body).length > 0, { error: 'Send at least one field' });
 export type UpdateSuccessStoryInput = z.infer<typeof updateSuccessStorySchema>;
 
 /** New order: every id of the list, first shown first. */
@@ -402,7 +402,7 @@ export const reorderSchema = z.object({
     .array(z.uuid())
     .min(1)
     .max(200)
-    .refine((ids) => new Set(ids).size === ids.length, { message: 'Each id may appear once' }),
+    .refine((ids) => new Set(ids).size === ids.length, { error: 'Each id may appear once' }),
 });
 export type ReorderInput = z.infer<typeof reorderSchema>;
 
@@ -476,7 +476,7 @@ export const updateHomeSlideSchema = z
     title: localizedTextSchema.optional(),
     isActive: z.boolean().optional(),
   })
-  .refine((body) => Object.keys(body).length > 0, { message: 'Send at least one field' });
+  .refine((body) => Object.keys(body).length > 0, { error: 'Send at least one field' });
 export type UpdateHomeSlideInput = z.infer<typeof updateHomeSlideSchema>;
 
 export const homeSlideSchema = z.object({
@@ -553,7 +553,7 @@ const deletionIds = z
   .array(z.uuid())
   .min(1)
   .max(DELETE_MAX_RECORDS)
-  .refine((ids) => new Set(ids).size === ids.length, { message: 'Each id may appear once' });
+  .refine((ids) => new Set(ids).size === ids.length, { error: 'Each id may appear once' });
 
 export const deleteRecordSchema = z.object({ reason: deletionReason });
 export type DeleteRecordInput = z.infer<typeof deleteRecordSchema>;
