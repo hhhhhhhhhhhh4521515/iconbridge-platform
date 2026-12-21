@@ -173,7 +173,8 @@
       "dhlSent": "Wysyłka DHL",
       "documentsReceived": "Dokumenty otrzymane",
       "workPermit": "Zezwolenie na pracę",
-      "candidate": "Kandydat"
+      "candidate": "Kandydat",
+      "english": "Angielski"
     },
     "application": {
       "newTitle": "Nowa kandydatura",
@@ -210,7 +211,17 @@
       "pageTitle": "Kandydatura",
       "unsaved": "Masz niezapisane zmiany.",
       "discard": "Odrzuć zmiany",
-      "saving": "Zapisywanie…"
+      "saving": "Zapisywanie…",
+      "documents": "Dokumenty",
+      "documentsHint": "Opcjonalnie. Zostaną przesłane zaraz po utworzeniu zgłoszenia; można je też dodać później.",
+      "passportPages": "Paszport, wszystkie strony",
+      "cvFile": "CV",
+      "chooseCv": "Wybierz CV",
+      "uploadingDocuments": "Przesyłanie dokumentów…",
+      "uploadFailed": "Zgłoszenie utworzono, ale ten plik nie został przesłany: {kind}. {reason}",
+      "retry": "Spróbuj ponownie",
+      "openApplication": "Otwórz zgłoszenie",
+      "documentsUploaded": "Zgłoszenie utworzone wraz z dokumentami."
     },
     "files": {
       "title": "Pliki",
@@ -228,7 +239,27 @@
       "by": "{name}, {date}",
       "uploading": "Wysyłanie…",
       "chooseFile": "Wybierz plik: {kind}",
-      "orDrop": "lub upuść plik tutaj"
+      "orDrop": "lub upuść plik tutaj",
+      "withPages": "{kind} ({count, plural, one {# strona} few {# strony} many {# stron} other {# strony}})",
+      "pagesHint": "Do {files} plików (PDF, JPG lub PNG, każdy do {max} MB), łączonych w tej kolejności w jeden PDF. Nowe przesłanie zastępuje obecny plik.",
+      "choosePages": "Wybierz strony: {kind}",
+      "addPages": "Dodaj strony",
+      "orDropMany": "lub upuść pliki tutaj",
+      "pageN": "Strona {n}",
+      "moveUp": "Przesuń w górę: {name}",
+      "moveDown": "Przesuń w dół: {name}",
+      "remove": "Usuń: {name}",
+      "uploadPages": "Prześlij {count, plural, one {# stronę} few {# strony} many {# stron} other {# strony}}",
+      "cancel": "Anuluj",
+      "chosenPages": "Strony wybrane dla: {kind}",
+      "progress": "{name}: {percent} %",
+      "mergedNote": "Strony połączono w jeden PDF: otwórz podgląd, aby zobaczyć każdą stronę.",
+      "refused": {
+        "empty": "{name}: plik jest pusty.",
+        "tooLarge": "{name}: większy niż {max} MB.",
+        "wrongType": "{name}: niedozwolony format ({formats}).",
+        "tooMany": "{name}: najwyżej {files} plików."
+      }
     },
     "delete": {
       "button": "Usuń kandydaturę",
@@ -331,7 +362,9 @@
         "other": "{name}",
         "salaryAmount": "kwota wynagrodzenia",
         "salaryCurrency": "waluta",
-        "salaryPeriod": "okres wynagrodzenia"
+        "salaryPeriod": "okres wynagrodzenia",
+        "englishLevel": "poziom angielskiego",
+        "pageCount": "strony"
       }
     },
     "errors": {
@@ -370,7 +403,9 @@
       "FORBIDDEN": "Nie możesz tego zrobić.",
       "CONFLICT": "W obecnym stanie nie jest to możliwe.",
       "INTERNAL_ERROR": "Coś poszło nie tak. Spróbuj ponownie za chwilę.",
-      "JOB_HAS_APPLICATIONS": "Nie można usunąć zapotrzebowania, które ma kandydatury."
+      "JOB_HAS_APPLICATIONS": "Nie można usunąć zapotrzebowania, które ma kandydatury.",
+      "UNREADABLE_FILE": "Nie można odczytać pliku PDF: jest uszkodzony lub chroniony hasłem.",
+      "TOO_MANY_PAGES": "Za dużo plików lub stron: najwyżej 10 plików."
     },
     "ui": {
       "loading": "Ładowanie…",
@@ -411,6 +446,22 @@
       "nextMonth": "Następny miesiąc",
       "month": "Miesiąc",
       "year": "Rok"
+    },
+    "english": {
+      "label": "Poziom angielskiego",
+      "choose": "Wybierz poziom",
+      "filter": "Poziom angielskiego",
+      "all": "Wszystkie poziomy",
+      "badge": "Angielski {level}",
+      "badgeNone": "Brak angielskiego",
+      "notSet": "Angielski nieokreślony",
+      "NONE": "Brak",
+      "A1": "A1 – Początkujący",
+      "A2": "A2 – Podstawowy",
+      "B1": "B1 – Średnio zaawansowany",
+      "B2": "B2 – Wyższy średnio zaawansowany",
+      "C1": "C1 – Zaawansowany",
+      "C2": "C2 – Biegły"
     }
   },
   "common": {

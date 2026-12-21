@@ -173,7 +173,8 @@
       "dhlSent": "DHL sent",
       "documentsReceived": "Documents received",
       "workPermit": "Work permit",
-      "candidate": "Candidate"
+      "candidate": "Candidate",
+      "english": "English"
     },
     "application": {
       "newTitle": "New application",
@@ -210,7 +211,17 @@
       "pageTitle": "Application",
       "unsaved": "You have unsaved changes.",
       "discard": "Discard",
-      "saving": "Saving…"
+      "saving": "Saving…",
+      "documents": "Documents",
+      "documentsHint": "Optional. They are uploaded right after the application is created; you can also add them later.",
+      "passportPages": "Passport, every page",
+      "cvFile": "CV",
+      "chooseCv": "Choose the CV",
+      "uploadingDocuments": "Uploading the documents…",
+      "uploadFailed": "The application was created, but this file was not uploaded: {kind}. {reason}",
+      "retry": "Try again",
+      "openApplication": "Open the application",
+      "documentsUploaded": "Application created with its documents."
     },
     "files": {
       "title": "Files",
@@ -228,7 +239,27 @@
       "by": "{name}, {date}",
       "uploading": "Uploading…",
       "chooseFile": "Choose the file: {kind}",
-      "orDrop": "or drop a file here"
+      "orDrop": "or drop a file here",
+      "withPages": "{kind} ({count, plural, one {# page} other {# pages}})",
+      "pagesHint": "Up to {files} files (PDF, JPG or PNG, each up to {max} MB), merged in this order into one PDF. A new upload replaces the current file.",
+      "choosePages": "Choose the pages: {kind}",
+      "addPages": "Add pages",
+      "orDropMany": "or drop files here",
+      "pageN": "Page {n}",
+      "moveUp": "Move up: {name}",
+      "moveDown": "Move down: {name}",
+      "remove": "Remove: {name}",
+      "uploadPages": "Upload {count, plural, one {# page} other {# pages}}",
+      "cancel": "Cancel",
+      "chosenPages": "Pages chosen for: {kind}",
+      "progress": "{name}: {percent} %",
+      "mergedNote": "The pages were merged into one PDF: preview it to see each page.",
+      "refused": {
+        "empty": "{name}: the file is empty.",
+        "tooLarge": "{name}: larger than {max} MB.",
+        "wrongType": "{name}: not an accepted format ({formats}).",
+        "tooMany": "{name}: at most {files} files."
+      }
     },
     "delete": {
       "button": "Delete the application",
@@ -331,7 +362,9 @@
         "other": "{name}",
         "salaryAmount": "salary amount",
         "salaryCurrency": "currency",
-        "salaryPeriod": "salary period"
+        "salaryPeriod": "salary period",
+        "englishLevel": "English level",
+        "pageCount": "pages"
       }
     },
     "errors": {
@@ -370,7 +403,9 @@
       "FORBIDDEN": "You cannot do this.",
       "CONFLICT": "This cannot be done in the current state.",
       "INTERNAL_ERROR": "Something went wrong. Try again in a moment.",
-      "JOB_HAS_APPLICATIONS": "A job demand with applications cannot be deleted."
+      "JOB_HAS_APPLICATIONS": "A job demand with applications cannot be deleted.",
+      "UNREADABLE_FILE": "A PDF cannot be read: it is damaged or protected by a password.",
+      "TOO_MANY_PAGES": "Too many files or pages: at most 10 files."
     },
     "ui": {
       "loading": "Loading…",
@@ -411,6 +446,22 @@
       "nextMonth": "Next month",
       "month": "Month",
       "year": "Year"
+    },
+    "english": {
+      "label": "English level",
+      "choose": "Choose a level",
+      "filter": "English level",
+      "all": "All levels",
+      "badge": "English {level}",
+      "badgeNone": "No English",
+      "notSet": "English not set",
+      "NONE": "None",
+      "A1": "A1 – Beginner",
+      "A2": "A2 – Elementary",
+      "B1": "B1 – Intermediate",
+      "B2": "B2 – Upper intermediate",
+      "C1": "C1 – Advanced",
+      "C2": "C2 – Proficient"
     }
   },
   "common": {

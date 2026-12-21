@@ -1,7 +1,8 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import {
   PARTNER_FILE_FORMATS,
+  PARTNER_MAX_PAGE_FILES,
   type PartnerFile,
   type PartnerFileKind,
   type PartnerFileLink,
@@ -9,7 +10,12 @@ import {
 import type { AuthUser } from '../auth/auth.types.js';
 import { Clock } from '../common/clock/clock.js';
 import { AppException, notFound } from '../common/errors/app.exception.js';
-import { decodeUploadName, inspectUpload, sanitizeFileName } from '../documents/file-inspection.js';
+import {
+  decodeUploadName,
+  inspectUpload,
+  sanitizeFileName,
+  type InspectedFile,
+} from '../documents/file-inspection.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { JobCoverService } from '../jobs/job-cover.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -20,6 +26,15 @@ import {
   StorageService,
 } from '../storage/storage.service.js';
 import { actorOf, PartnerHistoryService, type PartnerActor } from './partner-history.service.js';
+import { countPdfPages, mergeScan, tooManyPages } from './scan-pages.js';
+
+type Upload = { buffer: Buffer; originalname?: string };
+/** What is stored for one kind: one file, or the PDF merged from the pages of a scan. */
+type Stored = Omit<InspectedFile, 'mimeType'> & {
+  mimeType: string;
+  originalName: string;
+  pageCount: number | null;
+};
 
 /** A logo is shown small, in the header of the partner area. */
 const LOGO_MAX_WIDTH = 400;
@@ -32,6 +47,7 @@ export const PARTNER_FILE_SELECT = {
   originalName: true,
   mimeType: true,
   sizeBytes: true,
+  pageCount: true,
   createdAt: true,
   updatedAt: true,
   uploadedBy: { select: { email: true, displayName: true } },
@@ -46,6 +62,7 @@ export function toPartnerFile(row: FileRow): PartnerFile {
     originalName: row.originalName,
     mimeType: row.mimeType,
     sizeBytes: row.sizeBytes,
+    pageCount: row.pageCount,
     uploadedBy: row.uploadedBy ? (row.uploadedBy.displayName ?? row.uploadedBy.email) : null,
     // A replacement updates the row: its time is the upload of the current file.
     uploadedAt: row.updatedAt.toISOString(),
@@ -88,11 +105,80 @@ export class PartnerFilesService {
     spaceId: string,
     applicationId: string,
     kind: PartnerFileKind,
-    file: { buffer: Buffer; originalname?: string },
+    file: Upload,
     user: AuthUser,
   ): Promise<PartnerFile> {
+    await this.checkSizes([file]);
+    await this.assertApplication(spaceId, applicationId);
+    const inspected = await inspectUpload(file.buffer, PARTNER_FILE_FORMATS[kind], {
+      fileKind: kind,
+    });
+    const pageCount =
+      inspected.format === 'pdf'
+        ? await countPdfPages(inspected.content)
+        : inspected.format === 'docx'
+          ? null
+          : 1;
+    return this.store(spaceId, applicationId, kind, user, {
+      ...inspected,
+      originalName: sanitizeFileName(decodeUploadName(file.originalname), inspected.format),
+      pageCount,
+    });
+  }
+
+  /**
+   * A scan of several pages (passport, work permit; ADR-027, amendment 4): up to
+   * PARTNER_MAX_PAGE_FILES PDF, JPG or PNG files, each checked like a single upload, merged in
+   * the order sent into one PDF that replaces the current file of that kind. One file is
+   * stored as it is, like `upload`.
+   */
+  async uploadPages(
+    spaceId: string,
+    applicationId: string,
+    kind: 'PASSPORT' | 'WORK_PERMIT',
+    files: Upload[],
+    user: AuthUser,
+  ): Promise<PartnerFile> {
+    // Multer gives an array; anything else (a tampered request) is refused as "no file".
+    if (!Array.isArray(files)) {
+      throw new AppException('VALIDATION_ERROR', HttpStatus.BAD_REQUEST, 'Send at least one file');
+    }
+    const [first] = files;
+    if (!first) {
+      throw new AppException('VALIDATION_ERROR', HttpStatus.BAD_REQUEST, 'Send at least one file');
+    }
+    if (files.length > PARTNER_MAX_PAGE_FILES) {
+      throw tooManyPages({ maxFiles: PARTNER_MAX_PAGE_FILES });
+    }
+    if (files.length === 1) {
+      return this.upload(spaceId, applicationId, kind, first, user);
+    }
+    await this.checkSizes(files);
+    await this.assertApplication(spaceId, applicationId);
+    const parts: InspectedFile[] = [];
+    for (const [index, file] of files.entries()) {
+      parts.push(
+        await inspectUpload(file.buffer, PARTNER_FILE_FORMATS[kind], {
+          fileKind: kind,
+          file: String(index + 1),
+        }),
+      );
+    }
+    const merged = await mergeScan(parts);
+    return this.store(spaceId, applicationId, kind, user, {
+      format: 'pdf',
+      mimeType: 'application/pdf',
+      content: merged.content,
+      sha256: createHash('sha256').update(merged.content).digest('hex'),
+      // The pages come from several files: a neutral name, never one of theirs.
+      originalName: `${kind === 'PASSPORT' ? 'passport' : 'work-permit'}.pdf`,
+      pageCount: merged.pageCount,
+    });
+  }
+
+  private async checkSizes(files: Upload[]): Promise<void> {
     const maxBytes = (await this.settings.get('MAX_UPLOAD_SIZE_MB')) * 1024 * 1024;
-    if (file.buffer.length === 0 || file.buffer.length > maxBytes) {
+    if (files.some((file) => file.buffer.length === 0 || file.buffer.length > maxBytes)) {
       throw new AppException(
         'FILE_TOO_LARGE',
         HttpStatus.PAYLOAD_TOO_LARGE,
@@ -100,6 +186,9 @@ export class PartnerFilesService {
         { maxBytes },
       );
     }
+  }
+
+  private async assertApplication(spaceId: string, applicationId: string): Promise<void> {
     const application = await this.prisma.partnerApplication.findFirst({
       where: { id: applicationId, partnerSpaceId: spaceId },
       select: { id: true },
@@ -107,10 +196,17 @@ export class PartnerFilesService {
     if (!application) {
       throw notFound('Application not found');
     }
-    const inspected = await inspectUpload(file.buffer, PARTNER_FILE_FORMATS[kind], {
-      fileKind: kind,
-    });
-    const originalName = sanitizeFileName(decodeUploadName(file.originalname), inspected.format);
+  }
+
+  /** Writes the blob, then the row and the history; the replaced blob is deleted after. */
+  private async store(
+    spaceId: string,
+    applicationId: string,
+    kind: PartnerFileKind,
+    user: AuthUser,
+    inspected: Stored,
+  ): Promise<PartnerFile> {
+    const { originalName, pageCount } = inspected;
     const storagePath = `${spacePrefix(spaceId)}${randomUUID()}.${inspected.format}`;
     const actor = actorOf(user);
 
@@ -125,7 +221,7 @@ export class PartnerFilesService {
       saved = await this.prisma.$transaction(async (tx) => {
         const current = await tx.partnerFile.findFirst({
           where: { partnerSpaceId: spaceId, partnerApplicationId: applicationId, kind },
-          select: { id: true, storagePath: true, originalName: true },
+          select: { id: true, storagePath: true, originalName: true, pageCount: true },
         });
         const data = {
           format: inspected.format,
@@ -134,6 +230,7 @@ export class PartnerFilesService {
           sha256: inspected.sha256,
           storagePath,
           originalName,
+          pageCount,
           uploadedById: user.id,
         };
         let id: string;
@@ -171,6 +268,9 @@ export class PartnerFilesService {
               oldValue: current?.originalName ?? null,
               newValue: originalName,
             },
+            ...(pageCount !== (current?.pageCount ?? null)
+              ? [{ field: 'pageCount', oldValue: current?.pageCount ?? null, newValue: pageCount }]
+              : []),
           ],
         });
         return { id, replacedPath: current?.storagePath ?? null };

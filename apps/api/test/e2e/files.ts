@@ -33,3 +33,21 @@ export const exe = () =>
 export const plainZip = () => Buffer.from(zipSync({ 'readme.txt': strToU8('hello') }));
 
 export const text = () => Buffer.from('Just some text pretending to be a document.');
+
+/** A real PDF of `count` pages (pdf-lib), each page wide by `width` points, to count and merge. */
+export async function pdfPages(count: number, width = 300): Promise<Buffer> {
+  const { PDFDocument } = await import('pdf-lib');
+  const document = await PDFDocument.create();
+  for (let index = 0; index < count; index += 1) {
+    document.addPage([width, 400]);
+  }
+  return Buffer.from(await document.save());
+}
+
+/** A PDF whose trailer declares encryption: protected by a password, so it cannot be merged. */
+export const encryptedPdf = () =>
+  Buffer.from(
+    '%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n' +
+      '2 0 obj\n<< /Type /Pages /Kids [] /Count 0 >>\nendobj\n' +
+      'trailer\n<< /Root 1 0 R /Encrypt << /Filter /Standard /V 1 /R 2 /O (x) /U (x) /P -4 >> >>\n%%EOF\n',
+  );

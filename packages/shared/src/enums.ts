@@ -195,6 +195,11 @@ export const PARTNER_WORK_PERMIT_STATUSES = [
 export const partnerWorkPermitStatusSchema = z.enum(PARTNER_WORK_PERMIT_STATUSES);
 export type PartnerWorkPermitStatus = z.infer<typeof partnerWorkPermitStatusSchema>;
 
+/** English level of a partner's candidate: none, or a CEFR level (ADR-027, amendment 4). */
+export const PARTNER_ENGLISH_LEVELS = ['NONE', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as const;
+export const partnerEnglishLevelSchema = z.enum(PARTNER_ENGLISH_LEVELS);
+export type PartnerEnglishLevel = z.infer<typeof partnerEnglishLevelSchema>;
+
 /** The three files of an application in a partner space, one current file each. */
 export const PARTNER_FILE_KINDS = ['PASSPORT', 'CV', 'WORK_PERMIT'] as const;
 export const partnerFileKindSchema = z.enum(PARTNER_FILE_KINDS);

@@ -90,6 +90,7 @@ const PARTNER_ROUTES = [
   'GET /api/v1/partner-spaces/:spaceId/applications/:applicationId/comments',
   'POST /api/v1/partner-spaces/:spaceId/applications/:applicationId/comments',
   'PUT /api/v1/partner-spaces/:spaceId/applications/:applicationId/files/:kind',
+  'PUT /api/v1/partner-spaces/:spaceId/applications/:applicationId/files/:kind/pages',
   'GET /api/v1/partner-spaces/:spaceId/files/:fileId/link',
   'GET /api/v1/partner-spaces/:spaceId/history',
 ].sort();

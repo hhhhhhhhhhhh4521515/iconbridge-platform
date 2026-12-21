@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LOCALES, PARTNER_LOCALES } from './i18n.js';
-import { PARTNER_WORK_PERMIT_STATUSES } from './enums.js';
+import { PARTNER_ENGLISH_LEVELS, PARTNER_WORK_PERMIT_STATUSES } from './enums.js';
 import {
   createPartnerJobSchema,
   deletePartnerJobSchema,
@@ -68,6 +68,7 @@ describe('partner applications: the work permit', () => {
     firstName: 'Anna',
     lastName: 'Nowak',
     nationality: 'PL',
+    englishLevel: 'B1',
   };
 
   it('has four statuses and starts at Not started', () => {
@@ -205,6 +206,43 @@ describe('partner job demands: the salary (ADR-027, amendment 3)', () => {
     expect(deletePartnerJobSchema.safeParse({ confirmName: '  ' }).success).toBe(false);
     expect(deletePartnerJobSchema.parse({ confirmName: ' Cook ' })).toEqual({
       confirmName: 'Cook',
+    });
+  });
+});
+
+describe('partner applications: the English level', () => {
+  const base = {
+    jobId: '00000000-0000-4000-8000-000000000001',
+    firstName: 'Anna',
+    lastName: 'Nowak',
+    nationality: 'PL',
+  };
+
+  it('is one of None and the six CEFR levels', () => {
+    expect([...PARTNER_ENGLISH_LEVELS]).toEqual(['NONE', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2']);
+  });
+
+  it('is required for a new application, and only a known level is accepted', () => {
+    expect(createPartnerApplicationSchema.safeParse(base).success).toBe(false);
+    expect(createPartnerApplicationSchema.safeParse({ ...base, englishLevel: 'B3' }).success).toBe(
+      false,
+    );
+    for (const englishLevel of PARTNER_ENGLISH_LEVELS) {
+      expect(createPartnerApplicationSchema.safeParse({ ...base, englishLevel }).success).toBe(
+        true,
+      );
+    }
+  });
+
+  it('may be left out of a change, and filters the list', () => {
+    expect(updatePartnerApplicationSchema.parse({ firstName: 'Anna' })).toEqual({
+      firstName: 'Anna',
+    });
+    expect(updatePartnerApplicationSchema.parse({ englishLevel: 'C1' })).toEqual({
+      englishLevel: 'C1',
+    });
+    expect(listPartnerApplicationsQuerySchema.parse({ englishLevel: 'NONE' })).toMatchObject({
+      englishLevel: 'NONE',
     });
   });
 });

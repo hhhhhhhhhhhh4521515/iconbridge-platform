@@ -98,6 +98,8 @@ test.describe('partner area', () => {
       await form.getByLabel('Imię', { exact: true }).fill('Amira');
       await form.getByLabel('Nazwisko', { exact: true }).fill('E2E Testowa');
       await pickCountry(page, /Obywatelstwo/, 'Tun', 'Tunezja');
+      // The rules between fields are checked once every field is valid: the level first.
+      await form.getByLabel('Poziom angielskiego').selectOption('B1');
       await form.getByLabel('Numer przesyłki').fill('JD0146000062');
       await form.getByRole('button', { name: 'Utwórz kandydaturę' }).click();
       await expect(form.getByText('Numer przesyłki wymaga daty wysyłki.')).toBeVisible();
@@ -216,7 +218,14 @@ test.describe('partner area', () => {
         ['Omar', 'SUBMITTED'],
       ] as const) {
         const created = await page.request.post(`/api/v1/partner-spaces/${spaceId}/applications`, {
-          data: { jobId, firstName, lastName: 'E2E', nationality: 'MA', workPermitStatus },
+          data: {
+            jobId,
+            firstName,
+            lastName: 'E2E',
+            nationality: 'MA',
+            englishLevel: 'B1',
+            workPermitStatus,
+          },
         });
         expect(created.status()).toBe(201);
       }
@@ -346,6 +355,7 @@ test.describe('partner area', () => {
             firstName,
             lastName: 'E2E',
             nationality: 'MA',
+            englishLevel: 'B2',
             visaStatus,
             ...(visaStatus === 'APPROVED' ? { visaDecisionDate: '2026-11-02' } : {}),
           },

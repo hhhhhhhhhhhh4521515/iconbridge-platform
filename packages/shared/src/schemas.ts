@@ -39,6 +39,10 @@ export const API_ERROR_CODES = [
   'PARTNER_SPACE_NAME_TAKEN',
   'CONFIRMATION_MISMATCH',
   'NOT_A_STAFF_ACCOUNT',
+  /** A PDF that cannot be read: damaged, or protected by a password. */
+  'UNREADABLE_FILE',
+  /** A scan of several pages has more files or pages than allowed. */
+  'TOO_MANY_PAGES',
   /** The files of a partner space or application could not be deleted: nothing was deleted. */
   'STORAGE_UNAVAILABLE',
   'INTERNAL_ERROR',

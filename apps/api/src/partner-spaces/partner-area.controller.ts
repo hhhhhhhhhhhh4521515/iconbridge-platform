@@ -10,9 +10,10 @@ import {
   Put,
   Req,
   UploadedFile,
+  UploadedFiles,
   UseInterceptors,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import {
   ApiBody,
   ApiConsumes,
@@ -24,6 +25,9 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import {
+  PARTNER_MAX_PAGE_FILES,
+  PARTNER_SCAN_KINDS,
+  partnerPagesUploadParamsSchema,
   createPartnerApplicationSchema,
   createPartnerCommentSchema,
   createPartnerJobSchema,
@@ -99,6 +103,11 @@ interface FileUploadParams {
   spaceId: string;
   applicationId: string;
   kind: PartnerFileKind;
+}
+interface FilePagesParams {
+  spaceId: string;
+  applicationId: string;
+  kind: 'PASSPORT' | 'WORK_PERMIT';
 }
 interface FileParams {
   spaceId: string;
@@ -525,6 +534,51 @@ export class PartnerAreaController {
       ]);
     }
     return this.files.upload(space.id, params.applicationId, params.kind, file, user);
+  }
+
+  @Put(':spaceId/applications/:applicationId/files/:kind/pages')
+  @PartnerSpaceRoute()
+  // After the guards: a caller outside the space gets 404 before the upload is read. One more
+  // file than allowed is parsed, so the service answers TOO_MANY_PAGES instead of the parser.
+  @UseInterceptors(
+    FilesInterceptor('pages', PARTNER_MAX_PAGE_FILES + 1, {
+      limits: { fileSize: PARSER_MAX_BYTES, files: PARTNER_MAX_PAGE_FILES + 1 },
+    }),
+  )
+  @ApiOperation({
+    summary: 'Upload the pages of a passport or work permit scan, merged into one PDF',
+    description:
+      `Multipart form with 1 to ${String(PARTNER_MAX_PAGE_FILES)} \`pages\` fields, in page order: PDF, JPG ` +
+      'or PNG, each at most the MAX_UPLOAD_SIZE_MB setting and checked from its content. Images are ' +
+      're-encoded without their metadata; every page goes into one PDF (one file is stored as it ' +
+      'is) that replaces the current file of that kind. UNREADABLE_FILE for a damaged or ' +
+      'password-protected PDF, TOO_MANY_PAGES beyond the limits.',
+  })
+  @ApiParam(SPACE_PARAM)
+  @ApiParam({ name: 'applicationId', format: 'uuid' })
+  @ApiParam({ name: 'kind', enum: [...PARTNER_SCAN_KINDS] })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['pages'],
+      properties: { pages: { type: 'array', items: { type: 'string', format: 'binary' } } },
+    },
+  })
+  @ApiZodResponse(200, partnerFileSchema)
+  @ApiErrors(400, 401, 403, 404, 413, 415, 422)
+  uploadPages(
+    @ZodParams(partnerPagesUploadParamsSchema) params: FilePagesParams,
+    @UploadedFiles() pages: UploadedPartnerFile[] | undefined,
+    @CurrentSpace() space: PartnerSpaceContext,
+    @CurrentUser() user: AuthUser,
+  ): Promise<PartnerFile> {
+    if (!pages || pages.length === 0) {
+      throw new AppException('VALIDATION_ERROR', HttpStatus.BAD_REQUEST, 'The request is invalid', [
+        { path: 'pages', message: 'Send the files in the form fields "pages"' },
+      ]);
+    }
+    return this.files.uploadPages(space.id, params.applicationId, params.kind, pages, user);
   }
 
   @Get(':spaceId/files/:fileId/link')

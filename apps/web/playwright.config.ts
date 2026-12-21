@@ -18,6 +18,12 @@ import { defineConfig, devices } from '@playwright/test';
 const ADMIN = /(admin|partner).*\.spec\.ts$/;
 const DESK = { width: 1440, height: 900 };
 /**
+ * The partner area's forms on a phone, in every engine: the admin projects above are desk
+ * sized. Firefox has no mobile emulation; a phone-sized window stands in for it.
+ */
+const PARTNER_PHONE = /partner-documents\.spec\.ts$/;
+const PHONE_WINDOW = { width: 390, height: 844 };
+/**
  * WebKit runs through `pnpm test:browser:webkit` only (it sets E2E_WEBKIT): it needs
  * system libraries that the Playwright container has, and the site over HTTPS, because
  * WebKit does not keep the `Secure` session cookies over plain http://localhost.
@@ -57,6 +63,12 @@ export default defineConfig({
       dependencies: ['desktop', 'phone'],
       use: { ...devices['Desktop Chrome'], viewport: DESK },
     },
+    {
+      name: 'admin-phone',
+      testMatch: PARTNER_PHONE,
+      dependencies: ['admin'],
+      use: { ...devices['Pixel 7'] },
+    },
     // The same tests in the two other browser engines.
     { name: 'firefox', testIgnore: ADMIN, use: { ...devices['Desktop Firefox'] } },
     {
@@ -64,6 +76,12 @@ export default defineConfig({
       testMatch: ADMIN,
       dependencies: ['firefox'],
       use: { ...devices['Desktop Firefox'], viewport: DESK },
+    },
+    {
+      name: 'firefox-admin-phone',
+      testMatch: PARTNER_PHONE,
+      dependencies: ['firefox-admin'],
+      use: { ...devices['Desktop Firefox'], viewport: PHONE_WINDOW },
     },
     ...(WEBKIT
       ? [
@@ -73,6 +91,12 @@ export default defineConfig({
             testMatch: ADMIN,
             dependencies: ['webkit'],
             use: { ...devices['Desktop Safari'], viewport: DESK },
+          },
+          {
+            name: 'webkit-admin-phone',
+            testMatch: PARTNER_PHONE,
+            dependencies: ['webkit-admin'],
+            use: { ...devices['iPhone 14'] },
           },
         ]
       : []),
