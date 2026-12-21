@@ -87,7 +87,7 @@ Rules applied by the API at once: months before applying again to the same job (
 
 **Invite a user** either sends a set-password link (the person chooses the password) or, with **Set the password now**, creates the account with a password you give the person yourself: it is not shown again, and the person must choose a new one at the first sign-in before doing anything else. **Set a password** does the same for an existing account (it signs it out everywhere). The role can be changed, the account disabled or signed out everywhere. The last super admin cannot be disabled or demoted.
 
-**Country agents**: choose the role **Country agent**, then one or more countries (the nationality of the candidates he follows). The countries column shows them; click it to change them. Agents use an address on the domain (`bihi@iconbridgerecruitment.com`, `majdi@iconbridgerecruitment.com`), which Cloudflare forwards to their inbox (DEPLOYMENT.md, "Mail for agent addresses").
+**Country agents**: choose the role **Country agent**, then one or more countries (the nationality of the candidates he follows). The countries column shows them; click it to change them. Agents use an address on the domain (`<agent>@iconbridgerecruitment.com`), which Cloudflare forwards to their inbox (DEPLOYMENT.md, "Mail for agent addresses").
 
 **My password** (top bar): every back-office user changes his own password there.
 

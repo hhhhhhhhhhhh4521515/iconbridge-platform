@@ -9,8 +9,19 @@ variable "location" {
   }
 }
 
+variable "owner_tag" {
+  description = "Value of the `owner` tag on every resource: a team name, never a person's address (the repository is public, and tags are readable by anyone with Reader on the subscription)."
+  type        = string
+  default     = "iconbridge-it"
+
+  validation {
+    condition     = can(regex("^[a-z0-9][a-z0-9-]{1,62}$", var.owner_tag))
+    error_message = "owner_tag must be a lower-case name (letters, digits, hyphens), not an email address."
+  }
+}
+
 variable "owner_email" {
-  description = "Owner of the resources: `owner` tag, budget alerts, first super admin of the site."
+  description = "Owner's address: budget alerts, alert emails and the first super admin of the site. Set in TF_VARS_PROD, never in a committed file."
   type        = string
 
   validation {

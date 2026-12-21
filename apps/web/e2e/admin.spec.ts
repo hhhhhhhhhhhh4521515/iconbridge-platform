@@ -204,7 +204,7 @@ test.describe('back office', () => {
     await test.step('the detail shows the snapshot, the answer and a document preview; a change can be undone', async () => {
       await recruiter.goto('/en/admin/applications');
       await recruiter.getByRole('searchbox').fill(candidate.email);
-      await recruiter.getByRole('button', { name: `${firstName} Khelifi`, exact: true }).click();
+      await recruiter.getByRole('button', { name: `${firstName} Exempli`, exact: true }).click();
       const detail = recruiter.getByTestId('application-detail');
       await expect(detail.getByTestId('snapshot')).toContainText('Welder');
       // Masked in the snapshot, whatever the role.
@@ -275,7 +275,7 @@ test.describe('back office', () => {
         .fill('رافقتني IconBridge حتى التأشيرة.');
       await editor.getByRole('button', { name: 'Save' }).click();
 
-      const story = recruiter.getByTestId('story').filter({ hasText: `${firstName} K.` });
+      const story = recruiter.getByTestId('story').filter({ hasText: `${firstName} E.` });
       await expect(story).toHaveAttribute('data-published', 'false');
       // Without the signed consent the API refuses to publish.
       await story.getByRole('button', { name: 'Publish' }).click();
@@ -306,7 +306,7 @@ test.describe('back office', () => {
             await page.goto('/en');
             return page
               .getByTestId('story-card')
-              .filter({ hasText: `${firstName} K.` })
+              .filter({ hasText: `${firstName} E.` })
               .count();
           },
           { timeout: 15_000, intervals: [1_000] },
@@ -314,17 +314,17 @@ test.describe('back office', () => {
         .toBeGreaterThan(0);
       const card = page
         .getByTestId('story-card')
-        .filter({ hasText: `${firstName} K.` })
+        .filter({ hasText: `${firstName} E.` })
         .first();
       await expect(card).toContainText(title);
-      await expect(card).not.toContainText('Khelifi');
+      await expect(card).not.toContainText('Exempli');
       await visitor.close();
     });
 
     await test.step('the recruiter can show the passport number; it is logged', async () => {
       await recruiter.goto('/en/admin/candidates');
       await recruiter.getByRole('searchbox').fill(candidate.email);
-      await recruiter.getByRole('link', { name: `${firstName} Khelifi` }).click();
+      await recruiter.getByRole('link', { name: `${firstName} Exempli` }).click();
       const passport = recruiter.getByTestId('passport-number');
       await expect(passport).toHaveText('*****567');
       await recruiter.getByRole('button', { name: 'Show' }).click();

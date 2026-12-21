@@ -88,7 +88,7 @@ test.describe('candidate area', () => {
     await test.step('register', async () => {
       await page.goto('/en/register');
       await page.getByLabel(/^First name/).fill('Amira');
-      await page.getByLabel(/^Last name/).fill('Ben Salah');
+      await page.getByLabel(/^Last name/).fill('Ben Exemple');
       await page.getByLabel(/^Email address/).fill(email);
       await pickCountry(page, /^Country of residence/, 'tun', 'Tunisia');
       await expect(page.getByTestId('phone-country')).toHaveValue('TN');

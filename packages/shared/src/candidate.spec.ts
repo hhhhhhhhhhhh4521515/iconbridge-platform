@@ -18,7 +18,7 @@ const schema = makeCandidateProfileSchema(() => NOW);
 
 const complete = {
   firstName: 'Amira',
-  lastName: 'Ben Salah',
+  lastName: 'Ben Exemple',
   gender: 'FEMALE',
   dateOfBirth: '1995-04-12',
   nationality: 'TN',
@@ -47,7 +47,7 @@ const complete = {
 const empty = {
   ...Object.fromEntries(Object.keys(complete).map((key) => [key, null])),
   firstName: 'Amira',
-  lastName: 'Ben Salah',
+  lastName: 'Ben Exemple',
   languages: [],
   drivingLicenceCategories: [],
   hasStcwTraining: false,

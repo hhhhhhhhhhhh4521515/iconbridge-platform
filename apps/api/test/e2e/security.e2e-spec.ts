@@ -374,7 +374,7 @@ describe('security (e2e)', () => {
         create: { width: 320, height: 240, channels: 3, background: '#886644' },
       })
         .withExif({
-          IFD0: { Make: 'PhoneMaker', Model: 'Phone 12', Artist: 'Amira Khelifi' },
+          IFD0: { Make: 'PhoneMaker', Model: 'Phone 12', Artist: 'Amira Exempli' },
           IFD3: {
             GPSLatitudeRef: 'N',
             GPSLatitude: '36/1 48/1 23/1',
@@ -402,7 +402,7 @@ describe('security (e2e)', () => {
       expect(metadata.exif).toBeUndefined();
       expect(metadata.format).toBe('jpeg');
       expect([metadata.width, metadata.height]).toEqual([320, 240]);
-      for (const secret of ['PhoneMaker', 'Phone 12', 'Amira Khelifi']) {
+      for (const secret of ['PhoneMaker', 'Phone 12', 'Amira Exempli']) {
         expect(stored.content.includes(secret)).toBe(false);
       }
       expect((response.body as { sizeBytes: number }).sizeBytes).toBe(stored.content.length);

@@ -858,7 +858,7 @@ Prompt 14: see what production does and be told when it breaks, within 15 USD a 
 
 **What**
 
-- **Alert emails proved end to end.** The 5xx alert of 20 October fired but no email arrived: the action group's email receiver had never been verified (Azure Monitor asks for a one-time code within 30 minutes of saving a receiver, and an unverified receiver gets nothing although it shows "Enabled"). After the owner verified it, test notifications answered `Conflict: Free subscription not supported`, so a real alert was used: six forced errors at 12:29 (Tunis time), "Fired: Sev1 alert-api-5xx-prod-itn" received at 12:32, "Resolved" at 12:39.
+- **Alert emails proved end to end.** The 5xx alert of 20 October fired but no email arrived: the action group's email receiver had never been verified (Azure Monitor asks for a one-time code within 30 minutes of saving a receiver, and an unverified receiver gets nothing although it shows "Enabled"). After the owner verified it, test notifications answered `Conflict: Free subscription not supported`, so a real alert was used: six forced errors, "Fired: Sev1 alert-api-5xx-prod-itn" received 3 minutes later, "Resolved" 7 minutes after that.
 - **Weekly logical backup**: Container Apps Job `caj-iconbridge-backup-prod-itn` (Sunday 03:00 UTC), image `iconbridge-backup` (`infra/backup`: Alpine, PostgreSQL 16 client, curl, jq), `pg_dump --format=custom` uploaded with the managed identity to the new private `backups` container; lifecycle policy deletes dumps after 30 days; `alert-backup` on a failed execution. Built, scanned, deployed and rolled back by `deploy.yml` with the other images.
 - `scripts/restore-backup.sh` restores a local file or a blob into any PostgreSQL 16 database.
 - PostgreSQL's automated backups confirmed: 7 days, earliest restore point 16 October 2026 15:31 UTC.
@@ -1104,7 +1104,7 @@ Prompt 14, "Done when": alerts fire on a forced error (23 October), a restore wa
 
 ## 2026-10-28 - Country agents, passwords set by the super admin, optional story quotes
 
-**What**: new back-office role `COUNTRY_AGENT` with assigned countries (ISO codes on the user, CHECK constraint). A candidate belongs to a country by nationality only. `candidateScope` limits the candidates, applications, documents and dashboard of an agent to his nationalities, with 404 for everything else; new permissions `MANAGE_CANDIDATES` and `VIEW_BACK_OFFICE` keep him away from candidate accounts, passports, deletions, jobs and messages (403). A super admin can set the first password of a back-office account, which must be changed at the first sign-in (`password_change_required`, 403 `PASSWORD_CHANGE_REQUIRED` elsewhere); new "My password" page. The quote of a success story is optional in the three languages. ADR-024; SPEC section 2 updated first; DEPLOYMENT explains Cloudflare Email Routing for `bihi@` and `majdi@iconbridgerecruitment.com`.
+**What**: new back-office role `COUNTRY_AGENT` with assigned countries (ISO codes on the user, CHECK constraint). A candidate belongs to a country by nationality only. `candidateScope` limits the candidates, applications, documents and dashboard of an agent to his nationalities, with 404 for everything else; new permissions `MANAGE_CANDIDATES` and `VIEW_BACK_OFFICE` keep him away from candidate accounts, passports, deletions, jobs and messages (403). A super admin can set the first password of a back-office account, which must be changed at the first sign-in (`password_change_required`, 403 `PASSWORD_CHANGE_REQUIRED` elsewhere); new "My password" page. The quote of a success story is optional in the three languages. ADR-024; SPEC section 2 updated first; DEPLOYMENT explains Cloudflare Email Routing for the agents' addresses on the domain.
 
 **Why**: recruitment agents in Morocco and Tunisia follow the candidates of their country through the visa pipeline; many success stories have no quote.
 
@@ -1241,7 +1241,7 @@ The terms keep their own date. The text is split into paragraphs. A unit test ch
 - The privacy policy names IconBridge Recruitment Ltd and contact@iconbridgerecruitment.com in EN, FR and AR (four places per language).
 - The legal pages no longer show the notice "This text is a general model. Have it reviewed by a legal adviser before the site opens", a note for the owner that visitors saw.
 - A unit test refuses any text in square brackets left in the site's messages.
-- DEPLOYMENT.md: Cloudflare Email Routing now includes `contact@` next to `bihi@` and `majdi@`.
+- DEPLOYMENT.md: Cloudflare Email Routing now includes `contact@` next to the agents' addresses.
 
 **Why**: the owner rejected the deployments of 7 November because of the placeholders.
 
@@ -2018,3 +2018,31 @@ The security tab listed 3 critical and about 30 high alerts.
   - CodeQL warned that the request's files might not be a list, so the service now refuses anything else with 400.
 
 **PR**: <https://github.com/hhhhhhhhhhhh4521515/iconbridge-platform/pull/129>
+
+## 2026-12-21 - Public repository cleanup
+
+**What**: the repository stays public, and its current files no longer hold personal or attacker-useful details. The git history is unchanged, as the owner decided.
+
+- **The `owner` tag:** it is now the team name `iconbridge-it` (`owner_tag` in production; the default of `owner` in the bootstrap), not the owner's address. `owner_email` still feeds the budget, the alert emails and the first super admin, from the `TF_VARS_PROD` secret.
+- **The country agents' addresses** are gone from DEPLOYMENT, RUNBOOK, the admin guide and the journal, replaced by `<agent>@iconbridgerecruitment.com`.
+- **The runbook and the timeline:** the runbook no longer explains how an unverified receiver gets no alert, and neither file gives a local time zone.
+- **The Container Apps environment's host name** in two web tests is replaced by an invented one.
+- **The 26 success-story posters** in `apps/web/public/brand` showed real candidates with their first names, and the public site served them under `/brand/`. They are replaced by three abstract posters (`story-sample-a…c`), used only by the development seed. Stories published from the back office are in blob storage and are not affected.
+- **Fixture surnames** that could belong to real people (Ben Salah, Trabelsi, Khelifi, Haddad, Mansour, Nowak and others) are replaced by invented ones, and the user-guide screenshots were made again with them.
+- **Terraform output in public places:** the plan of this PR would have shown the tag's old value (the owner's address) in its pull-request comment and job log, so I cancelled that run before the plan step. `infra.yml` now passes the plan comment, the plan and the apply through `.github/scripts/redact.sh`, which hides email addresses and Azure GUIDs.
+  - The 18 plan comments of earlier pull requests show the subscription id, and 15 of them the owner's address. They are outside git, and deleting them is the owner's decision (asked in #96).
+- **SECURITY.md and CLAUDE.md** record the rule.
+
+**Why**: the owner's request in #96.
+
+**Checks**:
+
+- `pnpm lint`, `typecheck` and `test` passed (api 375, shared 261, web 103).
+- `test:e2e` passed (641).
+- Browser tests: Chromium and Firefox, desk and phone, passed. The admin story test was re-run after its initial changed (K. → E.).
+- `terraform validate` passed. The bootstrap plan changes only the `owner` tag on two resources (0 added, 0 destroyed).
+- gitleaks:
+  - the git history: no leak (210 commits);
+  - the working folder: findings only in git-ignored local files (`.env`, `.next`, the bootstrap state).
+
+**PR**: <https://github.com/hhhhhhhhhhhh4521515/iconbridge-platform/pull/130>

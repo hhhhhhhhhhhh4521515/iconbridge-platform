@@ -198,9 +198,10 @@ Names below are those of production in Italy North: resource group `rg-iconbridg
 ### 1. State storage (once)
 
 ```bash
-echo 'owner = "you@example.com"' > infra/terraform/bootstrap/terraform.tfvars
 make tf-bootstrap
 ```
+
+The `owner` tag is a team name (`iconbridge-it` by default), never a person's address: the repository and the tags are public enough to keep personal data out of them.
 
 Creates `rg-iconbridge-tfstate` and the storage account `sticonbridgetfstateitn` (container `tfstate`, versioning, soft delete, no account key), and registers the resource providers that the infrastructure needs beyond those of the subscription: `Microsoft.Communication` (email) and `Microsoft.EventGrid` (delivery reports), in `providers.tf`. Registering is a subscription-level action that the CI identities cannot do, so apply the bootstrap again after adding a provider there; the production plan stops with "Microsoft.EventGrid is not registered" until it is. Its own state stays in `infra/terraform/bootstrap/terraform.tfstate` on this machine (git-ignored): keep a copy somewhere safe.
 
@@ -369,11 +370,11 @@ Sessions are cookies of one host: people signed in on the old address sign in ag
 
 ### Mail for agent addresses (Cloudflare Email Routing)
 
-Country agents sign in with an address on the domain (`bihi@iconbridgerecruitment.com` for Morocco, `majdi@iconbridgerecruitment.com` for Tunisia, ADR-024), and the privacy policy gives `contact@iconbridgerecruitment.com` for questions and data requests. The domain has no mailbox: Cloudflare Email Routing (free) forwards what is sent to these addresses, password-reset emails included, to a personal inbox. It only receives; the platform keeps sending through Azure.
+Country agents sign in with an address on the domain (`<agent>@iconbridgerecruitment.com`, one per agent, ADR-024; the list is in the back office, **Users and roles**), and the privacy policy gives `contact@iconbridgerecruitment.com` for questions and data requests. The domain has no mailbox: Cloudflare Email Routing (free) forwards what is sent to these addresses, password-reset emails included, to a personal inbox. It only receives; the platform keeps sending through Azure.
 
 1. Cloudflare dashboard → `iconbridgerecruitment.com` → **Email** → **Email Routing** → **Get started** (or **Enable Email Routing**).
 2. **Destination addresses** → **Add destination address**: the personal inbox. Cloudflare emails it a link; open it, and the address shows **Verified**. Nothing is forwarded to an unverified destination.
-3. **Routing rules** → **Custom addresses** → **Create address**: custom address `bihi`, action **Send to an email**, destination the verified inbox → **Save**. The same for `majdi` and for `contact` (another destination can be used for each; `contact` goes to whoever answers data-protection requests, within a month).
+3. **Routing rules** → **Custom addresses** → **Create address**: custom address `<agent>`, action **Send to an email**, destination the verified inbox → **Save**. The same for every other agent and for `contact` (another destination can be used for each; `contact` goes to whoever answers data-protection requests, within a month).
 4. Cloudflare then asks to add its DNS records (**Add records and enable**). It adds, on the domain itself:
    - three `MX` records: `route1.mx.cloudflare.net`, `route2.mx.cloudflare.net`, `route3.mx.cloudflare.net` (priorities chosen by Cloudflare);
    - an SPF `TXT` record `v=spf1 include:_spf.mx.cloudflare.net ~all`;
@@ -381,7 +382,7 @@ Country agents sign in with an address on the domain (`bihi@iconbridgerecruitmen
 
    **One SPF record only.** The domain already has Azure's `v=spf1 include:spf.protection.outlook.com -all`. Do not keep two: edit the existing record to `v=spf1 include:spf.protection.outlook.com include:_spf.mx.cloudflare.net -all` and delete the one Cloudflare proposes (or let Cloudflare's dialog merge them, then check the result). Two SPF records make both fail, and emails from `noreply@` land in spam. MX records change nothing for the site (A and CNAME records).
 
-5. Check: send an email to `bihi@iconbridgerecruitment.com`, then to `contact@iconbridgerecruitment.com`, from another account; each arrives in its inbox. Then, once the agent exists, "Forgot password" on the site with his address delivers the reset link there.
+5. Check: send an email to an agent's address, then to `contact@iconbridgerecruitment.com`, from another account; each arrives in its inbox. Then, once the agent exists, "Forgot password" on the site with his address delivers the reset link there.
 
 The agents' accounts are created in the back office (**Users and roles** → **Invite a user**, role **Country agent**, the country, and **Set the password now** or an invitation). The agent must choose his own password at the first sign-in.
 

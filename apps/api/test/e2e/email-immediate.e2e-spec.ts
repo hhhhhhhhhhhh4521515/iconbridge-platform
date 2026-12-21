@@ -43,7 +43,7 @@ describe('emails leave at once without the scheduler (e2e)', () => {
       email,
       password: PASSWORD,
       firstName: 'Amira',
-      lastName: 'Ben Salah',
+      lastName: 'Ben Exemple',
       phone: '+21612345678',
       country: 'TN',
       gdprConsent: true,

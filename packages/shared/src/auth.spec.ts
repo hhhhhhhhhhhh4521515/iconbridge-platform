@@ -82,7 +82,7 @@ describe('other auth schemas', () => {
 });
 
 describe('country agents (ADR-024)', () => {
-  const agent = { email: 'bihi@example.test', role: 'COUNTRY_AGENT' } as const;
+  const agent = { email: 'agent-ma@example.test', role: 'COUNTRY_AGENT' } as const;
 
   it('needs at least one country for an agent, none for the other roles', () => {
     expect(

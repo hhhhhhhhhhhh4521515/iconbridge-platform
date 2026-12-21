@@ -37,15 +37,15 @@ gantt
 
 ## Milestones
 
-| Date       | Milestone                                                                                                       |
-| ---------- | --------------------------------------------------------------------------------------------------------------- |
-| 10 October | First commit; every later change through a `feat/` branch and a pull request                                    |
-| 14 October | Security review: OWASP Top 10 checklist, no known vulnerability in production dependencies                      |
-| 15 October | First deployment on Azure (Italy North), within the 15 USD monthly budget                                       |
-| 19 October | First change deployed by the pipeline after approval; automatic rollback proven                                 |
-| 23 October | Forced server errors fire the alert email (Fired 12:32, Resolved 12:39, Tunis time); restore of a backup tested |
-| 23 October | Critical Next.js advisory found by the build itself, patched and deployed the same day                          |
-| 27 October | Documentation folder ready for the internship report                                                            |
+| Date       | Milestone                                                                                                                          |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| 10 October | First commit; every later change through a `feat/` branch and a pull request                                                       |
+| 14 October | Security review: OWASP Top 10 checklist, no known vulnerability in production dependencies                                         |
+| 15 October | First deployment on Azure (Italy North), within the 15 USD monthly budget                                                          |
+| 19 October | First change deployed by the pipeline after approval; automatic rollback proven                                                    |
+| 23 October | Forced server errors fire the alert email (Fired 3 minutes after the errors, Resolved 7 minutes later); restore of a backup tested |
+| 23 October | Critical Next.js advisory found by the build itself, patched and deployed the same day                                             |
+| 27 October | Documentation folder ready for the internship report                                                                               |
 
 ## Figures at the end
 

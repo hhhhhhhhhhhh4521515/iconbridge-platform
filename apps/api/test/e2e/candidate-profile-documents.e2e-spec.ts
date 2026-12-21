@@ -17,7 +17,7 @@ import { docx, exe, gif, jpg, pdf, png, text } from './files.js';
 
 const fullProfile = (overrides: object = {}) => ({
   firstName: 'Amira',
-  lastName: 'Ben Salah',
+  lastName: 'Ben Exemple',
   gender: 'FEMALE',
   dateOfBirth: '1995-04-12',
   nationality: 'TN',

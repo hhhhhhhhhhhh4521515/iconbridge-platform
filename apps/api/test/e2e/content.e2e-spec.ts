@@ -43,7 +43,7 @@ describe('success stories and home slides (e2e)', () => {
 
   const story = (overrides: object = {}) => ({
     firstName: 'Amira',
-    lastName: 'Ben Salah',
+    lastName: 'Ben Exemple',
     jobTitle: 'Hotel Receptionist',
     destinationId: catalog.destinations.MALTA,
     visaApprovedAt: '2026-06-15',
@@ -158,13 +158,13 @@ describe('success stories and home slides (e2e)', () => {
 
     it('shows the first name and the initial of the last name, unless the full name was agreed', async () => {
       await published();
-      await published({ firstName: 'Youssef', lastName: 'Trabelsi', showFullName: true });
+      await published({ firstName: 'Youssef', lastName: 'Testouri', showFullName: true });
       await published({ firstName: 'Lina', lastName: '' });
       const stories = await publicStories();
       // The newest story comes first until somebody reorders them.
-      expect(stories.map((item) => item.name)).toEqual(['Lina', 'Youssef Trabelsi', 'Amira B.']);
+      expect(stories.map((item) => item.name)).toEqual(['Lina', 'Youssef Testouri', 'Amira B.']);
       const raw = JSON.stringify(stories);
-      expect(raw).not.toContain('Ben Salah');
+      expect(raw).not.toContain('Ben Exemple');
       expect(raw).not.toContain('lastName');
     });
 
@@ -245,7 +245,7 @@ describe('success stories and home slides (e2e)', () => {
       const { candidate, id } = await newApplication(test, job.id);
       await test.prisma.candidateProfile.update({
         where: { id: candidate.profileId },
-        data: { firstName: 'Omar', lastName: 'Haddad' },
+        data: { firstName: 'Omar', lastName: 'Fictif' },
       });
 
       const early = await as(test, recruiter)
@@ -263,9 +263,9 @@ describe('success stories and home slides (e2e)', () => {
       );
       expect(created).toMatchObject({
         firstName: 'Omar',
-        lastName: 'Haddad',
+        lastName: 'Fictif',
         showFullName: false,
-        publicName: 'Omar H.',
+        publicName: 'Omar F.',
         jobTitle: 'Welder',
         destination: { code: 'POLAND' },
         visaApprovedAt: new Date().toISOString().slice(0, 10),
@@ -293,7 +293,7 @@ describe('success stories and home slides (e2e)', () => {
       const edited = await as(test, recruiter)
         .patch(`/admin/success-stories/${created.id}`, { showFullName: true, visaApprovedAt: null })
         .expect(200);
-      expect(edited.body).toMatchObject({ publicName: 'Amira Ben Salah', visaApprovedAt: null });
+      expect(edited.body).toMatchObject({ publicName: 'Amira Ben Exemple', visaApprovedAt: null });
       await as(test, recruiter).delete(`/admin/success-stories/${created.id}`).expect(204);
       expect(test.files.size + test.privateFiles.size).toBe(0);
       expect(await test.prisma.successStory.count()).toBe(0);

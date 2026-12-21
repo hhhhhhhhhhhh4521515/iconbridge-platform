@@ -62,8 +62,8 @@ describe('country agents (e2e)', () => {
     moroccan = await createReadyCandidate(test);
     tunisian = await createReadyCandidate(test);
     tunisianInMorocco = await createReadyCandidate(test);
-    await nationalityOf(moroccan, 'MA', 'IT', 'Alaoui');
-    await nationalityOf(tunisian, 'TN', 'TN', 'Trabelsi');
+    await nationalityOf(moroccan, 'MA', 'IT', 'Testaoui');
+    await nationalityOf(tunisian, 'TN', 'TN', 'Testouri');
     await nationalityOf(tunisianInMorocco, 'TN', 'MA', 'Jebali');
     moroccanApp = await applyTo(test, moroccan, jobId);
     tunisianApp = await applyTo(test, tunisian, jobId);
@@ -91,10 +91,10 @@ describe('country agents (e2e)', () => {
     it('keeps the scope with filters and search', async () => {
       const filtered = await as(test, agentMA).get('/admin/candidates?nationality=TN').expect(200);
       expect(ids(filtered.body)).toEqual([]);
-      const searched = await as(test, agentMA).get('/admin/candidates?q=Trabelsi').expect(200);
+      const searched = await as(test, agentMA).get('/admin/candidates?q=Testouri').expect(200);
       expect(ids(searched.body)).toEqual([]);
       const applications = await as(test, agentMA)
-        .get('/admin/applications?q=Trabelsi')
+        .get('/admin/applications?q=Testouri')
         .expect(200);
       expect(ids(applications.body)).toEqual([]);
       const byNationality = await as(test, agentMA)
@@ -206,7 +206,7 @@ describe('country agents (e2e)', () => {
           .expect(200);
       }
       const extra = await createReadyCandidate(test);
-      await nationalityOf(extra, 'MA', 'MA', 'Bennani');
+      await nationalityOf(extra, 'MA', 'MA', 'Testani');
       const rejected = await applyTo(test, extra, jobId);
       await as(test, agentMA)
         .patch(`/admin/applications/${rejected}/status`, { status: 'REJECTED' })
@@ -219,7 +219,7 @@ describe('country agents (e2e)', () => {
 
     it('undoes his own last change', async () => {
       const extra = await createReadyCandidate(test);
-      await nationalityOf(extra, 'MA', 'MA', 'Idrissi');
+      await nationalityOf(extra, 'MA', 'MA', 'Testissi');
       const id = await applyTo(test, extra, jobId);
       await as(test, agentMA)
         .patch(`/admin/applications/${id}/status`, { status: 'UNDER_REVIEW' })
@@ -278,7 +278,7 @@ describe('country agents (e2e)', () => {
 
     it('changes nothing outside his countries in a bulk change, and says why', async () => {
       const extra = await createReadyCandidate(test);
-      await nationalityOf(extra, 'MA', 'MA', 'Tazi');
+      await nationalityOf(extra, 'MA', 'MA', 'Testazi');
       const own = await applyTo(test, extra, jobId);
       const response = await as(test, agentMA)
         .post('/admin/applications/bulk-status', {

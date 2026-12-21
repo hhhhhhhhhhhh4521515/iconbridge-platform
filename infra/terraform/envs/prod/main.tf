@@ -20,7 +20,7 @@ locals {
   tags = {
     project    = "iconbridge"
     env        = local.env
-    owner      = var.owner_email
+    owner      = var.owner_tag
     managed-by = "terraform"
   }
 

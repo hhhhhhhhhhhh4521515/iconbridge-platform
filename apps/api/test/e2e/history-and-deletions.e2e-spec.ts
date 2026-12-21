@@ -329,7 +329,7 @@ describe('historical results and deletions (e2e)', () => {
       candidate = await createReadyCandidate(test, 'amira.khelifi@example.test');
       await test.prisma.candidateProfile.update({
         where: { id: candidate.profileId },
-        data: { firstName: 'Amira', lastName: 'Khelifi' },
+        data: { firstName: 'Amira', lastName: 'Exempli' },
       });
       deployedId = await applyTo(test, candidate, jobId);
       await advanceTo(test, recruiter, deployedId, 'DEPLOYED');
@@ -424,7 +424,7 @@ describe('historical results and deletions (e2e)', () => {
       );
       for (const personal of [
         'Amira',
-        'Khelifi',
+        'Exempli',
         'amira.khelifi@example.test',
         'FAKE1234567',
         '567',
@@ -567,7 +567,7 @@ describe('historical results and deletions (e2e)', () => {
       const text = JSON.stringify(entry);
       for (const personal of [
         'Amira',
-        'Khelifi',
+        'Exempli',
         'amira.khelifi@example.test',
         candidate.profileId,
       ]) {
