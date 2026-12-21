@@ -34,7 +34,11 @@ jobs:
         with:
           tflint_version: v0.64.0
       - run: pipx install checkov==3.3.26
+      # tflint downloads its azurerm ruleset from the GitHub API: without a token the runner
+      # shares an anonymous limit of 60 calls an hour per address and fails at random.
       - run: make tf-check
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
 
   plan:
     name: Plan (posted on the pull request)
