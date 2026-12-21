@@ -173,7 +173,8 @@
       "dhlSent": "Envoi DHL",
       "documentsReceived": "Documents reçus",
       "workPermit": "Permis de travail",
-      "candidate": "Candidat"
+      "candidate": "Candidat",
+      "english": "Anglais"
     },
     "application": {
       "newTitle": "Nouvelle candidature",
@@ -210,7 +211,17 @@
       "pageTitle": "Candidature",
       "unsaved": "Vous avez des modifications non enregistrées.",
       "discard": "Annuler les modifications",
-      "saving": "Enregistrement…"
+      "saving": "Enregistrement…",
+      "documents": "Documents",
+      "documentsHint": "Facultatif. Ils sont envoyés juste après la création de la candidature ; vous pouvez aussi les ajouter plus tard.",
+      "passportPages": "Passeport, toutes les pages",
+      "cvFile": "CV",
+      "chooseCv": "Choisir le CV",
+      "uploadingDocuments": "Envoi des documents…",
+      "uploadFailed": "La candidature a été créée, mais ce fichier n'a pas été envoyé : {kind}. {reason}",
+      "retry": "Réessayer",
+      "openApplication": "Ouvrir la candidature",
+      "documentsUploaded": "Candidature créée avec ses documents."
     },
     "files": {
       "title": "Fichiers",
@@ -228,7 +239,27 @@
       "by": "{name}, {date}",
       "uploading": "Envoi…",
       "chooseFile": "Choisir le fichier : {kind}",
-      "orDrop": "ou déposez un fichier ici"
+      "orDrop": "ou déposez un fichier ici",
+      "withPages": "{kind} ({count, plural, one {# page} other {# pages}})",
+      "pagesHint": "Jusqu'à {files} fichiers (PDF, JPG ou PNG, {max} Mo chacun au plus), réunis dans cet ordre en un seul PDF. Un nouvel envoi remplace le fichier actuel.",
+      "choosePages": "Choisir les pages : {kind}",
+      "addPages": "Ajouter des pages",
+      "orDropMany": "ou déposez des fichiers ici",
+      "pageN": "Page {n}",
+      "moveUp": "Monter : {name}",
+      "moveDown": "Descendre : {name}",
+      "remove": "Retirer : {name}",
+      "uploadPages": "Envoyer {count, plural, one {# page} other {# pages}}",
+      "cancel": "Annuler",
+      "chosenPages": "Pages choisies pour : {kind}",
+      "progress": "{name} : {percent} %",
+      "mergedNote": "Les pages ont été réunies en un seul PDF : ouvrez l'aperçu pour voir chaque page.",
+      "refused": {
+        "empty": "{name} : le fichier est vide.",
+        "tooLarge": "{name} : plus de {max} Mo.",
+        "wrongType": "{name} : format non accepté ({formats}).",
+        "tooMany": "{name} : {files} fichiers au plus."
+      }
     },
     "delete": {
       "button": "Supprimer la candidature",
@@ -331,7 +362,9 @@
         "other": "{name}",
         "salaryAmount": "montant du salaire",
         "salaryCurrency": "devise",
-        "salaryPeriod": "période du salaire"
+        "salaryPeriod": "période du salaire",
+        "englishLevel": "niveau d'anglais",
+        "pageCount": "pages"
       }
     },
     "errors": {
@@ -370,7 +403,9 @@
       "FORBIDDEN": "Vous ne pouvez pas faire cela.",
       "CONFLICT": "Ce n’est pas possible dans l’état actuel.",
       "INTERNAL_ERROR": "Un problème est survenu. Réessayez dans un instant.",
-      "JOB_HAS_APPLICATIONS": "Une demande qui a des candidatures ne peut pas être supprimée."
+      "JOB_HAS_APPLICATIONS": "Une demande qui a des candidatures ne peut pas être supprimée.",
+      "UNREADABLE_FILE": "Un PDF ne peut pas être lu : il est endommagé ou protégé par un mot de passe.",
+      "TOO_MANY_PAGES": "Trop de fichiers ou de pages : 10 fichiers au plus."
     },
     "ui": {
       "loading": "Chargement…",
@@ -411,6 +446,22 @@
       "nextMonth": "Mois suivant",
       "month": "Mois",
       "year": "Année"
+    },
+    "english": {
+      "label": "Niveau d'anglais",
+      "choose": "Choisir un niveau",
+      "filter": "Niveau d'anglais",
+      "all": "Tous les niveaux",
+      "badge": "Anglais {level}",
+      "badgeNone": "Pas d'anglais",
+      "notSet": "Anglais non renseigné",
+      "NONE": "Aucun",
+      "A1": "A1 – Débutant",
+      "A2": "A2 – Élémentaire",
+      "B1": "B1 – Intermédiaire",
+      "B2": "B2 – Intermédiaire avancé",
+      "C1": "C1 – Avancé",
+      "C2": "C2 – Maîtrise"
     }
   },
   "common": {

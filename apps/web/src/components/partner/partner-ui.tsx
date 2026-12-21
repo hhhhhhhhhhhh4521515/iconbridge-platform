@@ -40,6 +40,9 @@ export const VISA_STATUSES = [
   'REFUSED',
 ] as const;
 export type VisaStatus = (typeof VISA_STATUSES)[number];
+/** None, then the CEFR levels (ADR-027, amendment 4). */
+export const ENGLISH_LEVELS = ['NONE', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as const;
+export type EnglishLevel = (typeof ENGLISH_LEVELS)[number];
 
 /**
  * The four tones of a status: grey not started, blue under way, green done, red refused.
@@ -112,6 +115,20 @@ export function VisaBadge({ status }: { status: VisaStatus }) {
   return (
     <Badge tone={toneOf(status)} testId="visa-badge" status={status}>
       {t(status)}
+    </Badge>
+  );
+}
+
+/** The English level as a short badge: "English B2", "No English", or not set (older rows). */
+export function EnglishBadge({ level }: { level: EnglishLevel | null }) {
+  const t = useTranslations('partner.english');
+  return (
+    <Badge
+      tone={level && level !== 'NONE' ? 'blue' : 'grey'}
+      testId="english-badge"
+      status={level ?? 'UNSET'}
+    >
+      {level === null ? t('notSet') : level === 'NONE' ? t('badgeNone') : t('badge', { level })}
     </Badge>
   );
 }
@@ -278,7 +295,8 @@ export function useIssueTexts(): (
           found[path] = t('email');
         } else if (issue.code === 'invalid_format' && issue.format === 'date') {
           found[path] = t('date');
-        } else if (issue.code === 'invalid_type') {
+        } else if (issue.code === 'invalid_type' || issue.code === 'invalid_value') {
+          // A choice left empty (zod 4 reports a missing enum value as invalid_value).
           found[path] = t('required');
         } else {
           found[path] = mapped ?? t('invalid');

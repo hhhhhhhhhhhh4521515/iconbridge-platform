@@ -12,6 +12,7 @@ import {
   FileImage,
   FileText,
   FolderOpen,
+  Paperclip,
   Stamp,
   Trash2,
   Truck,
@@ -24,8 +25,8 @@ import NextLink from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useState, type ReactNode } from 'react';
+import { toast } from 'sonner';
 import { CountrySelect } from '@/components/forms/country-select';
-import { fileForm } from '@/components/admin/image-cropper';
 import { Modal } from '@/components/ui/modal';
 import { countryName } from '@/lib/countries';
 import {
@@ -36,14 +37,24 @@ import {
   type PartnerJob,
 } from '@/lib/client-api';
 import { partnerHref } from '@/lib/partner-locale';
+import { addPages, uploadPartnerFile } from '@/lib/partner-uploads';
 import { cta } from '@/lib/ui';
 import { Comments, HistoryList } from './activity';
 import { DatePicker } from './date-picker';
+import {
+  acceptOf,
+  DocumentPicker,
+  formatSize,
+  UploadProgress,
+  useMaxUploadMb,
+  useRefusalText,
+} from './document-picker';
 import { FormField, input } from './jobs';
 import {
   Avatar,
   card,
   CardTitle,
+  ENGLISH_LEVELS,
   Failed,
   formatDate,
   formatDateTime,
@@ -58,6 +69,7 @@ import {
   VisaBadge,
   WORK_PERMIT_STATUSES,
   WorkPermitBadge,
+  type EnglishLevel,
   type VisaStatus,
   type WorkPermitStatus,
 } from './partner-ui';
@@ -83,6 +95,8 @@ interface Values {
   dhlSentDate: string;
   dhlTrackingNumber: string;
   documentsReceivedDate: string;
+  /** Empty for an application created before the level was asked (and in a new form). */
+  englishLevel: EnglishLevel | '';
 }
 
 type DateFieldName =
@@ -111,6 +125,7 @@ const toValues = (application: PartnerApplication | null): Values => ({
   dhlSentDate: application?.dhlSentDate ?? '',
   dhlTrackingNumber: application?.dhlTrackingNumber ?? '',
   documentsReceivedDate: application?.documentsReceivedDate ?? '',
+  englishLevel: application?.englishLevel ?? '',
 });
 
 const orNull = (value: string) => (value.trim() === '' ? null : value.trim());
@@ -133,6 +148,8 @@ const toBody = (values: Values) => ({
   dhlSentDate: orNull(values.dhlSentDate),
   dhlTrackingNumber: orNull(values.dhlTrackingNumber),
   documentsReceivedDate: orNull(values.documentsReceivedDate),
+  // Not sent while unset: a new application is refused without it, an older one keeps none.
+  ...(values.englishLevel ? { englishLevel: values.englishLevel } : {}),
 });
 
 const sameValues = (a: Values, b: Values) => JSON.stringify(a) === JSON.stringify(b);
@@ -176,16 +193,56 @@ function ApplicationForm({
   const t = useTranslations('partner.application');
   const visa = useTranslations('partner.visa');
   const permit = useTranslations('partner.workPermit');
+  const english = useTranslations('partner.english');
+  const fileText = useTranslations('partner.files');
   const errorText = useTranslations('partner.errors');
+  const apiError = usePartnerApiError();
   const space = useSpace();
   const { lang } = usePartner();
   const router = useRouter();
   const call = usePartnerCall();
   const issueTexts = useIssueTexts();
+  const maxMb = useMaxUploadMb();
   const [initial] = useState<Values>(() => toValues(application ?? null));
   const [values, setValues] = useState<Values>(initial);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  // A new application: files chosen in the form, uploaded right after it is created.
+  const [passport, setPassport] = useState<File[]>([]);
+  const [cv, setCv] = useState<File[]>([]);
+  const [created, setCreated] = useState<PartnerApplication | null>(null);
+  const [progress, setProgress] = useState<{ name: string; percent: number } | null>(null);
+  const [failed, setFailed] = useState<{ kind: 'PASSPORT' | 'CV'; code: string }[]>([]);
+  const applicationHref = (id: string) =>
+    partnerHref(lang, `/spaces/${space.id}/applications/${id}`);
+  /** Sends the chosen files of these kinds, one kind after the other, with their progress. */
+  const uploadDocuments = async (target: PartnerApplication, kinds: ('PASSPORT' | 'CV')[]) => {
+    const problems: { kind: 'PASSPORT' | 'CV'; code: string }[] = [];
+    for (const kind of kinds) {
+      const files = kind === 'PASSPORT' ? passport : cv;
+      if (files.length === 0) {
+        continue;
+      }
+      const name = fileText(kind);
+      setProgress({ name, percent: 0 });
+      const result = await uploadPartnerFile(
+        { spaceId: space.id, applicationId: target.id, kind },
+        files,
+        (percent) => {
+          setProgress({ name, percent });
+        },
+      );
+      if (!result.ok) {
+        problems.push({ kind, code: result.code });
+      }
+    }
+    setProgress(null);
+    setFailed(problems);
+    if (problems.length === 0) {
+      toast.success(t('documentsUploaded'));
+      router.push(applicationHref(target.id));
+    }
+  };
   const dirty = !sameValues(values, initial);
   const year = new Date().getUTCFullYear();
   // Leaving the page with unsaved changes asks first.
@@ -241,9 +298,10 @@ function ApplicationForm({
       : await call(
           api.POST('/api/v1/partner-spaces/{spaceId}/applications', {
             params: { path: { spaceId: space.id } },
-            body: { ...body, jobId },
+            // Checked above: a new application always has its level.
+            body: { ...body, jobId, englishLevel: values.englishLevel as EnglishLevel },
           }),
-          t('created'),
+          passport.length + cv.length > 0 ? undefined : t('created'),
         );
     setBusy(false);
     if (!result.ok) {
@@ -251,8 +309,11 @@ function ApplicationForm({
     }
     if (onSaved) {
       onSaved(result.data);
+    } else if (passport.length + cv.length > 0) {
+      setCreated(result.data);
+      await uploadDocuments(result.data, ['PASSPORT', 'CV']);
     } else {
-      router.push(partnerHref(lang, `/spaces/${space.id}/applications/${result.data.id}`));
+      router.push(applicationHref(result.data.id));
     }
   };
   const dateField = (key: DateFieldName, label: string, hint?: string) => (
@@ -347,6 +408,28 @@ function ApplicationForm({
             </p>
           ) : null}
         </div>
+        <FormField label={english('label')} error={errors.englishLevel}>
+          {(props) => (
+            <select
+              {...props}
+              required
+              className={`${input} sm:max-w-xs`}
+              value={values.englishLevel}
+              data-testid="english-level"
+              onChange={set('englishLevel')}
+            >
+              {/* An older application without a level keeps none until one is chosen. */}
+              <option value="" disabled>
+                {english('choose')}
+              </option>
+              {ENGLISH_LEVELS.map((level) => (
+                <option key={level} value={level}>
+                  {english(level)}
+                </option>
+              ))}
+            </select>
+          )}
+        </FormField>
         <div className="grid gap-5 sm:grid-cols-2">
           <FormField label={t('phone')} hint={t('phoneHint')} error={errors.phone}>
             {(props) => (
@@ -443,11 +526,78 @@ function ApplicationForm({
           </div>
         ) : null
       ) : (
-        <div className="flex justify-end">
-          <button type="submit" className={cta.primary} disabled={busy}>
-            {t('create')}
-          </button>
-        </div>
+        <>
+          <Section icon={Paperclip} title={t('documents')} testId="documents-section">
+            <p className="text-sm text-muted-foreground">{t('documentsHint')}</p>
+            <DocumentPicker
+              kind="PASSPORT"
+              label={t('passportPages')}
+              multiple
+              files={passport}
+              onChange={setPassport}
+              disabled={busy || created !== null}
+              maxMb={maxMb}
+            />
+            <DocumentPicker
+              kind="CV"
+              label={t('cvFile')}
+              multiple={false}
+              files={cv}
+              onChange={setCv}
+              disabled={busy || created !== null}
+              maxMb={maxMb}
+            />
+          </Section>
+          {created ? (
+            <div className={`${card} space-y-4`} data-testid="documents-upload">
+              {progress ? (
+                <>
+                  <p className="font-medium" role="status">
+                    {t('uploadingDocuments')}
+                  </p>
+                  <UploadProgress name={progress.name} percent={progress.percent} />
+                </>
+              ) : null}
+              {failed.length > 0 ? (
+                <>
+                  <ul role="alert" className="space-y-1 text-sm font-medium text-destructive">
+                    {failed.map((problem) => (
+                      <li key={problem.kind}>
+                        {t('uploadFailed', {
+                          kind: fileText(problem.kind),
+                          reason: apiError(problem.code),
+                        })}
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      className={cta.primary}
+                      onClick={() => {
+                        void uploadDocuments(
+                          created,
+                          failed.map((problem) => problem.kind),
+                        );
+                      }}
+                    >
+                      {t('retry')}
+                    </button>
+                    <NextLink href={applicationHref(created.id)} className={cta.outline}>
+                      {t('openApplication')}
+                    </NextLink>
+                  </div>
+                </>
+              ) : null}
+            </div>
+          ) : (
+            <div className="flex justify-end">
+              <button type="submit" className={cta.primary} disabled={busy}>
+                {t('create')}
+              </button>
+            </div>
+          )}
+        </>
       )}
     </form>
   );
@@ -613,16 +763,6 @@ function Stepper({ application }: { application: PartnerApplication }) {
 
 const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
-/** 240 KB, 1.4 MB, in the reader's language. */
-function formatSize(bytes: number, lang: string): string {
-  const mb = bytes >= 1024 * 1024;
-  return new Intl.NumberFormat(lang, {
-    style: 'unit',
-    unit: mb ? 'megabyte' : 'kilobyte',
-    maximumFractionDigits: mb ? 1 : 0,
-  }).format(mb ? bytes / (1024 * 1024) : Math.max(1, Math.round(bytes / 1024)));
-}
-
 function FileRow({
   kind,
   file,
@@ -638,23 +778,47 @@ function FileRow({
   const space = useSpace();
   const { lang } = usePartner();
   const call = usePartnerCall();
+  const apiError = usePartnerApiError();
+  const maxMb = useMaxUploadMb();
+  const refusalText = useRefusalText()(kind, maxMb);
   const inputId = useId();
-  const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState<number | null>(null);
   const [over, setOver] = useState(false);
-  const upload = async (chosen: File) => {
-    setBusy(true);
-    const result = await call(
-      api.PUT('/api/v1/partner-spaces/{spaceId}/applications/{applicationId}/files/{kind}', {
-        params: { path: { spaceId: space.id, applicationId, kind } },
-        body: { file: '' } as never,
-        bodySerializer: () => fileForm(chosen, chosen.name),
-      }),
-      t('uploaded'),
+  /** Pages of a scan chosen together, shown in order before they are sent. */
+  const [pending, setPending] = useState<File[]>([]);
+  const busy = progress !== null;
+  const scan = kind !== 'CV';
+  const upload = async (chosen: File[]) => {
+    setPending([]);
+    setProgress(0);
+    const result = await uploadPartnerFile(
+      { spaceId: space.id, applicationId, kind },
+      chosen,
+      setProgress,
     );
-    setBusy(false);
+    setProgress(null);
     if (result.ok) {
+      toast.success(t('uploaded'));
       onChanged();
+    } else {
+      toast.error(apiError(result.code));
     }
+  };
+  /** One file is sent at once; several pages of a scan wait in the list to be ordered. */
+  const choose = (chosen: File[]) => {
+    const [first] = chosen;
+    if (!first) {
+      return;
+    }
+    if (scan && chosen.length > 1) {
+      const { pages, refused } = addPages([], chosen, kind, maxMb);
+      for (const problem of refused) {
+        toast.error(refusalText(problem));
+      }
+      setPending(pages);
+      return;
+    }
+    void upload([first]);
   };
   /** Each link is asked for when needed (5 minutes) and written to the history. */
   const open = async (inline: boolean) => {
@@ -691,8 +855,8 @@ function FileRow({
     }, 60_000);
   };
   const formats = kind === 'CV' ? t('formatsCv') : t('formatsScan');
-  const accept =
-    kind === 'CV' ? `application/pdf,${DOCX},.docx` : 'application/pdf,image/jpeg,image/png';
+  const title =
+    file?.pageCount != null ? t('withPages', { kind: t(kind), count: file.pageCount }) : t(kind);
   return (
     <li
       className={`rounded-xl border p-3 transition-colors ${
@@ -700,7 +864,7 @@ function FileRow({
       }`}
       data-testid={`file-${kind}`}
       data-drop={over ? 'over' : undefined}
-      // Dropping a file is a shortcut; the upload button does the same with the keyboard.
+      // Dropping files is a shortcut; the upload button does the same with the keyboard.
       onDragOver={(event) => {
         if (busy || !event.dataTransfer.types.includes('Files')) {
           return;
@@ -714,9 +878,8 @@ function FileRow({
       onDrop={(event) => {
         event.preventDefault();
         setOver(false);
-        const dropped = event.dataTransfer.files[0];
-        if (dropped && !busy) {
-          void upload(dropped);
+        if (!busy) {
+          choose([...event.dataTransfer.files]);
         }
       }}
     >
@@ -738,7 +901,9 @@ function FileRow({
           )}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="font-medium">{t(kind)}</p>
+          <p className="font-medium" data-testid={`file-title-${kind}`}>
+            {title}
+          </p>
           {file ? (
             <>
               <p className="truncate text-sm" title={file.originalName}>
@@ -751,6 +916,9 @@ function FileRow({
                   date: formatDateTime(file.uploadedAt, lang),
                 })}
               </p>
+              {scan && (file.pageCount ?? 0) > 1 ? (
+                <p className="mt-1 text-xs text-muted-foreground">{t('mergedNote')}</p>
+              ) : null}
             </>
           ) : (
             <p className="text-sm text-muted-foreground">
@@ -759,6 +927,46 @@ function FileRow({
           )}
         </div>
       </div>
+      {progress !== null ? (
+        <div className="mt-3">
+          <UploadProgress name={t(kind)} percent={progress} />
+        </div>
+      ) : null}
+      {pending.length > 0 ? (
+        <div className="mt-3 space-y-3" data-testid={`pending-${kind}`}>
+          <DocumentPicker
+            kind={kind}
+            label={t(kind)}
+            multiple
+            files={pending}
+            onChange={setPending}
+            disabled={busy}
+            maxMb={maxMb}
+          />
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              className={cta.primary}
+              disabled={busy}
+              onClick={() => {
+                void upload(pending);
+              }}
+            >
+              <Upload className="size-4" aria-hidden />
+              {t('uploadPages', { count: pending.length })}
+            </button>
+            <button
+              type="button"
+              className={cta.outline}
+              onClick={() => {
+                setPending([]);
+              }}
+            >
+              {t('cancel')}
+            </button>
+          </div>
+        </div>
+      ) : null}
       <div className="mt-3 flex flex-wrap items-center gap-2">
         {file && file.mimeType !== DOCX ? (
           <button type="button" className={`${cta.outline} px-3`} onClick={() => void open(true)}>
@@ -783,21 +991,24 @@ function FileRow({
           {busy ? t('uploading') : file ? t('replace') : t('upload')}
           <span className="sr-only">: {t(kind)}</span>
         </label>
-        <span className="hidden text-xs text-muted-foreground sm:inline">{t('orDrop')}</span>
+        <span className="hidden text-xs text-muted-foreground sm:inline">
+          {scan ? t('orDropMany') : t('orDrop')}
+        </span>
         <input
           id={inputId}
           type="file"
-          accept={accept}
+          multiple={scan}
+          accept={acceptOf(kind)}
           className="sr-only"
-          aria-label={t('chooseFile', { kind: t(kind) })}
+          aria-label={
+            scan ? t('choosePages', { kind: t(kind) }) : t('chooseFile', { kind: t(kind) })
+          }
           data-testid={`file-input-${kind}`}
           disabled={busy}
           onChange={(event) => {
-            const chosen = event.target.files?.[0];
+            const chosen = [...(event.target.files ?? [])];
             event.target.value = '';
-            if (chosen) {
-              void upload(chosen);
-            }
+            choose(chosen);
           }}
         />
       </div>

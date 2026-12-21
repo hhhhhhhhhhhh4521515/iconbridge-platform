@@ -45,6 +45,8 @@ import {
   cardHover,
   CardTitle,
   EmptyState,
+  EnglishBadge,
+  ENGLISH_LEVELS,
   Failed,
   formatDate,
   formatDateTime,
@@ -60,6 +62,7 @@ import {
   VisaBadge,
   WORK_PERMIT_STATUSES,
   WorkPermitBadge,
+  type EnglishLevel,
   type VisaStatus,
   type WorkPermitStatus,
 } from './partner-ui';
@@ -841,6 +844,7 @@ function ApplicationsList({
               {(
                 [
                   'candidate',
+                  'english',
                   'workPermit',
                   'visaStatus',
                   'appointment',
@@ -876,6 +880,9 @@ function ApplicationsList({
                       </p>
                     </div>
                   </div>
+                </td>
+                <td className="px-4 py-3">
+                  <EnglishBadge level={application.englishLevel} />
                 </td>
                 <td className="px-4 py-3">
                   <WorkPermitBadge status={application.workPermitStatus} />
@@ -919,6 +926,12 @@ function ApplicationsList({
               <ChevronRight className="size-4 text-muted-foreground rtl:rotate-180" aria-hidden />
             </div>
             <dl className="mt-3 space-y-1.5 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-muted-foreground">{t('english')}</dt>
+                <dd>
+                  <EnglishBadge level={application.englishLevel} />
+                </dd>
+              </div>
               <div className="flex items-center justify-between gap-2">
                 <dt className="text-muted-foreground">{t('workPermit')}</dt>
                 <dd>
@@ -1129,6 +1142,7 @@ export function JobDetail({ jobId }: { jobId: string }) {
   const t = useTranslations('partner.job');
   const permitText = useTranslations('partner.workPermit');
   const visaText = useTranslations('partner.visa');
+  const englishText = useTranslations('partner.english');
   const deleteText = useTranslations('partner.deleteJob');
   const home = useTranslations('partner.home');
   const common = useTranslations('common');
@@ -1141,6 +1155,7 @@ export function JobDetail({ jobId }: { jobId: string }) {
   const [deleting, setDeleting] = useState(false);
   const [permit, setPermit] = useState<WorkPermitStatus | null>(null);
   const [visa, setVisa] = useState<VisaStatus | null>(null);
+  const [englishLevel, setEnglishLevel] = useState<EnglishLevel | ''>('');
   const [search, setSearch] = useState('');
   const q = useDebounced(search.trim());
   const path = { params: { path: { spaceId: space.id, jobId } } };
@@ -1157,11 +1172,12 @@ export function JobDetail({ jobId }: { jobId: string }) {
             jobId,
             ...(permit ? { workPermitStatus: permit } : {}),
             ...(visa ? { visaStatus: visa } : {}),
+            ...(englishLevel ? { englishLevel } : {}),
             ...(q ? { q } : {}),
           },
         },
       }),
-    `applications:${jobId}:${permit ?? 'all'}:${visa ?? 'all'}:${q}`,
+    `applications:${jobId}:${permit ?? 'all'}:${visa ?? 'all'}:${englishLevel || 'all'}:${q}`,
   );
   if (job.failed) {
     return <Failed onRetry={() => job.reload()} />;
@@ -1358,6 +1374,30 @@ export function JobDetail({ jobId }: { jobId: string }) {
             allText={visaText('all')}
             testId="visa-filter"
           />
+          <div className="flex flex-wrap items-center gap-2">
+            <label
+              htmlFor={`${searchId}-english`}
+              className="w-full text-xs font-semibold tracking-wide text-muted-foreground uppercase sm:w-28"
+            >
+              {englishText('filter')}
+            </label>
+            <select
+              id={`${searchId}-english`}
+              className={`${field} sm:max-w-xs`}
+              value={englishLevel}
+              data-testid="english-filter"
+              onChange={(event) => {
+                setEnglishLevel(event.target.value as EnglishLevel | '');
+              }}
+            >
+              <option value="">{englishText('all')}</option>
+              {ENGLISH_LEVELS.map((level) => (
+                <option key={level} value={level}>
+                  {englishText(level)}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
         {applications.failed ? (
           <Failed onRetry={() => applications.reload()} />
@@ -1365,7 +1405,7 @@ export function JobDetail({ jobId }: { jobId: string }) {
           <ApplicationsList
             job={current}
             items={applications.data}
-            filtered={permit !== null || visa !== null || q !== ''}
+            filtered={permit !== null || visa !== null || englishLevel !== '' || q !== ''}
           />
         ) : (
           <LoadingText />
