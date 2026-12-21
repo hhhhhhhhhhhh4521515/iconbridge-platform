@@ -231,7 +231,7 @@ const storyCaption: LocalizedText = {
 /** Brand images of the web app, used for the sample slides and stories. */
 const BRAND_DIR = join(process.cwd(), '..', 'web', 'public', 'brand');
 
-/** "story-fatima.webp" -> "Fatima"; "story-candidate-26.webp" -> "Candidate 26". */
+/** "story-sample-a.webp" -> "Sample A". */
 export function storyNameFromFile(file: string): string {
   return file
     .replace(/^story-/, '')
