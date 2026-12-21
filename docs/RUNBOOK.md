@@ -45,9 +45,7 @@ Alerts email the owner through the action group `ag-iconbridge-prod-itn`, never 
 
 ### Verify the email receiver (once per address)
 
-Azure Monitor sends **"Action required: Verify your email for Azure Monitor action group"** when an email receiver is saved. The code must be entered **within 30 minutes**; an unverified receiver gets **no alert and no test notification**, although the portal still shows it "Enabled" and the alert history shows "ActionsTriggered".
-
-Seen on 20 October 2026: the forced-error alert fired at 01:01 UTC, but no email arrived because the verification email of 01:27 (local time) had not been answered.
+Azure Monitor sends **"Action required: Verify your email for Azure Monitor action group"** when an email receiver is saved. The code must be entered **within 30 minutes**, or the receiver gets no email; the portal does not make this obvious, so check the status after any change of the receiver.
 
 1. Azure portal → **Monitor** → **Alerts** → **Action groups** → `ag-iconbridge-prod-itn`.
 2. Notifications → the email receiver `owner`: status **Unverified** → **Resend** (re-saving the action group with Terraform does not reliably send a new code).
@@ -74,7 +72,7 @@ Test notifications (`az monitor action-group test-notifications create`, the por
 
    `401`: the 15-minute access token expired, reload and run again. `403`: the account is not a super admin.
 
-3. Expect six `500`, then **"Fired: Sev1 alert-api-5xx-prod-itn"** about 3 minutes later and **"Resolved"** about 10 minutes after the errors. Proved on 23 October 2026: errors at 12:29, Fired at 12:32, Resolved at 12:39 (Tunis time).
+3. Expect six `500`, then **"Fired: Sev1 alert-api-5xx-prod-itn"** about 3 minutes later and **"Resolved"** about 10 minutes after the errors. Proved on 23 October 2026 (journal).
 
 ### When an alert fires
 
@@ -267,7 +265,7 @@ There is no public sign-up for back-office accounts (SPEC).
 2. Either **Send an invitation email** (set-password link, counted in the hourly email limit), or **Set the password now**: no email, give the password to the person by another channel; it is never shown again, and the person must choose a new one at the first sign-in (nothing else works before).
 3. Change a role and the countries (**Role**, or the countries column), set a new password for someone who lost access (**Set a password**: signs the account out everywhere, audited as `admin_user.set_password` without the password), sign someone out everywhere (**Log out everywhere**) or disable the account from the same page. Give `SUPER_ADMIN` sparingly: it alone sees clear passport numbers in exports and can change settings.
 
-**Country agents** (ADR-024): `bihi@iconbridgerecruitment.com` (Morocco, `MA`) and `majdi@iconbridgerecruitment.com` (Tunisia, `TN`). Their mail is forwarded by Cloudflare Email Routing (DEPLOYMENT.md, "Mail for agent addresses"): if an agent receives no reset email, check the routing rule and the destination in Cloudflare, then the outbox. An agent who sees too many or too few candidates: check his countries in **Users and roles** and the candidates' **nationality** (country of residence does not count).
+**Country agents** (ADR-024) sign in with an address on the domain; the list and their countries are in **Users and roles**. Their mail is forwarded by Cloudflare Email Routing (DEPLOYMENT.md, "Mail for agent addresses"): if an agent receives no reset email, check the routing rule and the destination in Cloudflare, then the outbox. An agent who sees too many or too few candidates: check his countries in **Users and roles** and the candidates' **nationality** (country of residence does not count).
 
 If no super admin can sign in any more, the migration job's seed creates the first super admin only when none exists: reset the password of the existing one with **Forgot password** on the sign-in page (the email goes to its address).
 

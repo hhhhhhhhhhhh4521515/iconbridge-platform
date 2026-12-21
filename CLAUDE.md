@@ -93,6 +93,13 @@ One workspace: `pnpm --filter @iconbridge/api test`. Local URLs: web <http://loc
 ## Security rules
 
 - Never commit secrets. `.env` files and `.azure-context` are git-ignored; only `.env.example` files with non-secret local values are committed.
+- The repository is public. Never commit:
+  - a personal email address or a real person's name or photo (fixtures use invented names);
+  - an Azure subscription, tenant or object id;
+  - an operational detail that tells an attacker when a protection or an alert is off.
+
+  Hide them in issue comments too.
+
 - Never log personal data: passport numbers, dates of birth, phone numbers, email addresses, document contents, tokens, passwords. Log ids instead.
 - Passport numbers are written only through `protectPassportNumber` (`apps/api/src/common/crypto/passport.ts`): encrypted column plus masked column. Lists, snapshots, exports and audit entries use the masked value.
 - Tokens (refresh, email) are stored as SHA-256 hashes; passwords as argon2id hashes.
