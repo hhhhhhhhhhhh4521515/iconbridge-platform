@@ -2046,3 +2046,22 @@ The security tab listed 3 critical and about 30 high alerts.
   - the working folder: findings only in git-ignored local files (`.env`, `.next`, the bootstrap state).
 
 **PR**: <https://github.com/hhhhhhhhhhhh4521515/iconbridge-platform/pull/130>
+
+## 2026-12-22 - azapi provider 2.14.0
+
+**What**: the azure/azapi provider goes from 2.13.0 to 2.14.0 (`.terraform.lock.hcl` only; the constraint stays `~> 2.12`).
+
+**Why**: Dependabot's #110 could not be planned, because Dependabot runs get no secrets. The same lock file goes through a normal pull request, whose plan is redacted since #130.
+
+**Also on 22 December, after the owner's decisions in #96**:
+
+- The `owner` tag apply of #130 ran (0 added, 30 changed, 0 destroyed), and so did the bootstrap (2 changed). Every resource is now tagged `iconbridge-it`.
+- The 18 Terraform plan comments of PRs #17–#128, which showed the subscription id and the owner's address, were deleted.
+
+**Checks**:
+
+- `terraform validate` passed.
+- The local plan had nothing beyond the tag change since applied.
+- The CI plan is on the pull request.
+
+**PR**: <https://github.com/hhhhhhhhhhhh4521515/iconbridge-platform/pull/131>
